@@ -1,0 +1,16 @@
+{
+  "name": "Lucas Capalbo",
+  "short_name": "Lucas Capalbo",
+  "description": "Lucas Capalbo, engenheiro de software em São Paulo. Conheça meu trabalho no Nubank e os apps que fiz por conta própria: Ajudme e Couvert.",
+  "start_url": "/",
+  "background_color": "#f8f6ef",
+  "theme_color": "#f8f6ef",
+  "display": "standalone",
+  "icons": [
+    {
+      "src": "/favicon/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+import { assertSentence } from "./voice";
+
+export type Locale = "pt" | "en";
+
+export type InspectCopy = {
+  does: string;
+  serves: string;
+  parts: string[];
+};
+
+export type PieceCopy = {
+  title: string;
+  opening: string;
+  body: string[];
+  action: string;
+  inspect: InspectCopy;
+};
+
+export type Piece = {
+  id: "nubank" | "ajudme" | "couvert" | "antes";
+  label: Record<Locale, string>;
+  pt: PieceCopy;
+  en: PieceCopy;
+};
+
+export const door = {
+  name: "Lucas Capalbo",
+  pt: "No Nubank, crio ferramentas pra quem desenvolve agentes de IA. Também fiz um app só pra lembrar onde comi bem.",
+  en: "I build tools for teams working on AI agents at Nubank. I also made an app just to keep track of my favorite restaurants.",
+} as const;
+
+export const pieces: Piece[] = [
+  {
+    id: "nubank",
+    label: { pt: "Nubank", en: "Nubank" },
+    pt: {
+      title: "Alguém já fez essa integração?",
+      opening:
+        "Desenhei e hoje lidero a plataforma de agentes de IA do Nubank. Queria que um time pudesse aproveitar o que outro já tinha feito.",
+      body: [
+        "Por isso, quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
+        "Também criei a plataforma de automação do banco. Ainda trabalho nela, tanto na classificação de chamados quanto na portabilidade de investimentos.",
+      ],
+      action: "Conhecer as plataformas",
+      inspect: {
+        does: "Um time publica as ferramentas do seu agente e escolhe quem pode usá-las. Outros times podem aproveitar o que já passou por aprovação.",
+        serves:
+          "Engenheiros e colegas de outras áreas, inclusive quem quer criar uma skill sem programar.",
+        parts: [
+          "O console reúne as regras de acesso e o histórico de execução dos agentes.",
+          "Agrupamos plugins e skills por função e área do banco.",
+          "A plataforma de automação coordena cerca de 100 mil execuções por dia em mais de 250 sistemas e agentes.",
+        ],
+      },
+    },
+    en: {
+      title: "Has anyone built this integration yet?",
+      opening:
+        "I designed and now lead Nubank’s AI agent platform. I wanted teams to be able to build on each other’s work.",
+      body: [
+        "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
+        "I also built the bank’s automation platform. I still work on it. We use it to classify support tickets and transfer investments between institutions.",
+      ],
+      action: "Explore the platforms",
+      inspect: {
+        does: "Teams publish tools for their agents and decide who gets access. Other teams can reuse tools that have already been approved.",
+        serves:
+          "Engineers and colleagues across the bank, including people who want to create a skill without writing code.",
+        parts: [
+          "The console shows access policies and a record of each agent’s activity.",
+          "We bundle plugins and skills by role and business unit.",
+          "The automation platform handles about 100,000 runs a day across more than 250 systems and agents.",
+        ],
+      },
+    },
+  },
+  {
+    id: "ajudme",
+    label: { pt: "Ajudme", en: "Ajudme" },
+    pt: {
+      title: "Eu sei que anotei isso.",
+      opening:
+        "Fiz o Ajudme porque quase sempre lembro do assunto de uma nota. Das palavras que usei, nem tanto.",
+      body: [
+        "Se eu anotar “reservar uma mesa pra sexta”, quero achar essa nota procurando por “jantar”. A busca do Ajudme leva em conta tanto as palavras quanto o sentido.",
+        "Também posso fazer uma pergunta direto no chat. Estou testando a versão de iPhone pelo TestFlight.",
+      ],
+      action: "Ver como a busca funciona",
+      inspect: {
+        does: "Posso perguntar “o que combinei pra sexta?” e o Ajudme procura a resposta nas minhas anotações.",
+        serves:
+          "Fiz pra mim e pra quem tem muito mais disposição pra anotar do que pra organizar pastas.",
+        parts: [
+          "O app em React Native salva as notas por uma API que fiz em Flask.",
+          "O Azure AI Search combina a busca por palavras com a comparação de vetores de texto.",
+          "O chat usa os trechos encontrados como contexto pra gerar a resposta.",
+        ],
+      },
+    },
+    en: {
+      title: "I know I wrote that down.",
+      opening:
+        "I built Ajudme because I can usually remember what a note was about. The exact words I used are another story.",
+      body: [
+        "If I write “book a table for Friday,” I want that note to come up when I search for “dinner.” Ajudme looks for matches in both wording and meaning.",
+        "I can also ask a question in the chat. I’m testing the iPhone version on TestFlight.",
+      ],
+      action: "How search works",
+      inspect: {
+        does: "I can ask “What did I agree to do on Friday?” and Ajudme looks through my notes for the answer.",
+        serves:
+          "I made it for myself and anyone else who would rather take notes than sort them into folders.",
+        parts: [
+          "The React Native app saves notes through a Flask API I wrote.",
+          "Azure AI Search combines keyword matches with vector similarity.",
+          "The chat uses the passages it finds as context for its reply.",
+        ],
+      },
+    },
+  },
+  {
+    id: "couvert",
+    label: { pt: "Couvert", en: "Couvert" },
+    pt: {
+      title: "Qual era o nome daquele lugar?",
+      opening:
+        "É só um amigo pedir uma indicação que eu esqueço o nome de todos os restaurantes onde já comi. Foi por isso que fiz o Couvert.",
+      body: [
+        "Registro a visita, dou uma nota e escrevo o que pediria de novo. Na hora de indicar um lugar, posso mandar uma lista inteira.",
+        "Desenvolvi o Couvert sozinho. Ele já está na App Store.",
+      ],
+      action: "Por dentro do Couvert",
+      inspect: {
+        does: "O Couvert é um diário de restaurantes. Dá pra consultar visitas passadas, montar listas e trocar recomendações.",
+        serves:
+          "Quem gosta de sair pra comer e prefere a indicação de um amigo à média de avaliações de desconhecidos.",
+        parts: [
+          "Uso a localização do celular pra encontrar o restaurante.",
+          "Cada visita tem sua própria avaliação. Posso voltar ao mesmo lugar e mudar de opinião.",
+          "Criei um servidor MCP pra que agentes possam consultar os dados do app.",
+        ],
+      },
+    },
+    en: {
+      title: "What was that place called?",
+      opening:
+        "I made Couvert for the moment a friend asks where to eat and I forget the name of every restaurant I’ve ever been to.",
+      body: [
+        "I log each visit, give it a rating and jot down what I’d order again. Next time someone asks, I can send a whole list.",
+        "I built Couvert on my own. It’s available on the App Store.",
+      ],
+      action: "Inside Couvert",
+      inspect: {
+        does: "Couvert is a restaurant journal. I can look up past visits, make lists and trade recommendations.",
+        serves:
+          "People who would take a friend’s recommendation over the average rating from a roomful of strangers.",
+        parts: [
+          "I use my phone’s location to find the restaurant.",
+          "I rate each visit separately, so I can go back and change my mind.",
+          "I wrote an MCP server that lets agents query the app’s data.",
+        ],
+      },
+    },
+  },
+  {
+    id: "antes",
+    label: { pt: "Antes", en: "Before" },
+    pt: {
+      title: "Comecei pelos relatórios.",
+      opening:
+        "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi aí que comecei a automatizar o trabalho que vinha antes do relatório.",
+      body: [
+        "Na Oxiteno, eu escrevia consultas e testava integrações. Na Nestlé, passei a construir robôs que trabalhavam com o SAP.",
+        "No Nubank, a pergunta mudou. Como fazer pra que outros times também consigam criar e acompanhar as próprias automações?",
+      ],
+      action: "Ver o que eu automatizava",
+      inspect: {
+        does: "Eu conectava sistemas e automatizava tarefas repetitivas no SAP. Nos painéis, as equipes acompanhavam os resultados.",
+        serves: "As equipes que consultavam os dados da operação na Oxiteno e na Nestlé Brasil.",
+        parts: [
+          "Na Oxiteno, usava SQL pra consultar os dados e Tableau pra montar os relatórios.",
+          "Na Nestlé, desenvolvia as automações e montava painéis no Power BI.",
+        ],
+      },
+    },
+    en: {
+      title: "I started with reports.",
+      opening:
+        "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I started automating the work that went into a report.",
+      body: [
+        "At Oxiteno I wrote queries and tested integrations. At Nestlé I started building bots that worked with SAP.",
+        "By the time I got to Nubank, I had a different question. How could other teams build and monitor their own automations?",
+      ],
+      action: "What I automated",
+      inspect: {
+        does: "I connected systems and automated repetitive tasks in SAP. Teams could track the results in dashboards.",
+        serves: "Teams at Oxiteno and Nestlé Brazil who relied on operational data.",
+        parts: [
+          "At Oxiteno I queried data with SQL and built reports in Tableau.",
+          "At Nestlé I wrote automations and built Power BI dashboards.",
+        ],
+      },
+    },
+  },
+];
+
+for (const piece of pieces) {
+  for (const locale of ["pt", "en"] as const) {
+    assertSentence(piece[locale].title, `${piece.id}.${locale}.title`);
+    assertSentence(piece[locale].opening, `${piece.id}.${locale}.opening`);
+  }
+}
+
+assertSentence(door.pt, "door.pt");
+assertSentence(door.en, "door.en");
