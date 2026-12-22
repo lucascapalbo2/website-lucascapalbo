@@ -19,6 +19,8 @@ export type PieceCopy = {
 export type Piece = {
   id: "nubank" | "ajudme" | "couvert" | "antes";
   label: Record<Locale, string>;
+  /** Its page on the App Store. */
+  store?: string;
   pt: PieceCopy;
   en: PieceCopy;
 };
@@ -27,6 +29,18 @@ export const door = {
   name: "Lucas Capalbo",
   pt: "No Nubank, crio ferramentas pra quem desenvolve agentes de IA. Também fiz um app só pra lembrar onde comi bem.",
   en: "I build tools for teams working on AI agents at Nubank. I also made an app just to keep track of my favorite restaurants.",
+} as const;
+
+export const closing = {
+  pt: {
+    title: "Essa ninguém fez ainda.",
+    opening:
+      "Pode me escrever sobre trabalho ou pra indicar um restaurante. Dessa vez eu anoto o nome.",
+  },
+  en: {
+    title: "Nobody’s built this one yet.",
+    opening: "Write to me about work, or just to recommend a restaurant. This time I’ll write the name down.",
+  },
 } as const;
 
 export const pieces: Piece[] = [
@@ -121,6 +135,7 @@ export const pieces: Piece[] = [
   {
     id: "couvert",
     label: { pt: "Couvert", en: "Couvert" },
+    store: "https://apps.apple.com/br/app/couvert/id6744262946",
     pt: {
       title: "Qual era o nome daquele lugar?",
       opening:
@@ -211,5 +226,7 @@ for (const piece of pieces) {
   }
 }
 
-assertSentence(door.pt, "door.pt");
-assertSentence(door.en, "door.en");
+for (const locale of ["pt", "en"] as const) {
+  assertSentence(door[locale], `door.${locale}`);
+  assertSentence(closing[locale].title, `closing.${locale}.title`);
+}

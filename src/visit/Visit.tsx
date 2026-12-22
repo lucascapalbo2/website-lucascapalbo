@@ -1,39 +1,72 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, Globe2, MoveHorizontal, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, MoveHorizontal, Plus, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { addresses } from "./address";
 import { contact } from "./contact";
-import { door, pieces, type Locale, type Piece } from "./pieces";
+import { closing, door, pieces, type Locale, type Piece } from "./pieces";
+import type { Stage } from "./stage";
 
 const reduced = "(prefers-reduced-motion: reduce)";
 const ease = "cubic-bezier(0.23, 1, 0.32, 1)";
 
-function ObjectView({ id, name }: { id: string; name: string }) {
+/** What is being read: a sheet, and how far into it. It outlives a resize, a reload and Back. */
+type Place = { id: string; ratio: number };
+
+type Show = "loading" | "live" | "still";
+
+function ObjectView({ id, label, show }: { id: string; label?: string; show: Show }) {
   const { t } = useTranslation();
   return (
     <div className="art">
-      <button className="model" data-model={id} disabled aria-label={t("visit.rotate", { name })}>
-        <img
-          alt=""
-          src={`/objects/${id}.webp`}
-          width="1080"
-          height="1080"
-          loading={id === "top" ? "eager" : "lazy"}
-          fetchPriority={id === "top" ? "high" : "auto"}
-        />
+      <div
+        className="model"
+        data-model={id}
+        data-live={show === "live" || undefined}
+        role="img"
+        aria-label={label}
+        aria-hidden={!label}
+      >
+        <picture>
+          {id === "top" && show === "loading" && (
+            // The computer sleeps until the 3D wakes it up.
+            <source media="(prefers-reduced-motion: no-preference)" srcSet="/objects/top-off.webp" />
+          )}
+          <img
+            alt=""
+            src={`/objects/${id}.webp`}
+            width="1200"
+            height="1200"
+            loading={id === "top" ? "eager" : "lazy"}
+            fetchPriority={id === "top" ? "high" : "auto"}
+            // A new project can go live before its object has a picture.
+            onError={(event) => (event.currentTarget.hidden = true)}
+          />
+        </picture>
         <span className="hint">
           <MoveHorizontal size={17} />
           {t("visit.spin")}
         </span>
-      </button>
+      </div>
     </div>
   );
 }
 
-function Chapter({ piece, locale }: { piece: Piece; locale: Locale }) {
+function Chapter({
+  piece,
+  locale,
+  show,
+  onInspect,
+}: {
+  piece: Piece;
+  locale: Locale;
+  show: Show;
+  onInspect: (id: string | null) => void;
+}) {
   const { t } = useTranslation();
   const copy = piece[locale];
   const modal = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const outside = useRef(false);
   const title = `${piece.id}-title`;
 
   function toggle(open: boolean, pointer: boolean) {
@@ -43,10 +76,9 @@ function Chapter({ piece, locale }: { piece: Piece; locale: Locale }) {
       panel.showModal();
       panel.scrollTop = 0;
     }
-    const style = getComputedStyle(panel);
-    const from = open
-      ? { opacity: 0, transform: "scale(.97)" }
-      : { opacity: style.opacity, transform: style.transform };
+    onInspect(open ? piece.id : null);
+    const running = panel.getAnimations().length > 0;
+    const shown = getComputedStyle(panel).clipPath;
     panel.getAnimations().forEach((animation) => animation.cancel());
     const finish = () => {
       if (open) return;
@@ -57,44 +89,74 @@ function Chapter({ piece, locale }: { piece: Piece; locale: Locale }) {
       finish();
       return;
     }
-    const rect = button.getBoundingClientRect();
-    const bounds = panel.getBoundingClientRect();
-    panel.style.transformOrigin = `${rect.x + rect.width / 2 - bounds.x}px ${rect.y + rect.height / 2 - bounds.y}px`;
-    const to = open ? { opacity: 1, transform: "none" } : { opacity: 0, transform: "scale(.97)" };
-    panel.animate([from, to], { duration: open ? 200 : 150, easing: ease }).onfinish = finish;
+    // The panel unfolds from the button's own outline and folds back into it.
+    const from = button.getBoundingClientRect();
+    const box = panel.getBoundingClientRect();
+    const folded = `inset(${from.top - box.top}px ${box.right - from.right}px ${box.bottom - from.bottom}px ${from.left - box.left}px round 2rem)`;
+    const whole = "inset(0px 0px 0px 0px round 2rem)";
+    const timing = { duration: open ? 280 : 200, easing: ease };
+    panel.animate([{ clipPath: running ? shown : open ? folded : whole }, { clipPath: open ? whole : folded }], timing).onfinish = finish;
+    panel.animate([{ opacity: open ? 0 : 1 }, { opacity: open ? 1 : 0 }], { ...timing, pseudoElement: "::backdrop" });
   }
 
   return (
-    <article id={piece.id} className="sheet chapter" aria-labelledby={title}>
+    <article
+      id={piece.id}
+      className="sheet chapter"
+      aria-labelledby={title}
+      onKeyDown={(event) => {
+        // A held Enter would open and close the panel over and over.
+        if (event.repeat && event.key === "Enter") event.preventDefault();
+      }}
+    >
       <div className="wrap spread">
         <div className="chapter-copy">
-          <span className="kicker">{piece.label[locale]}</span>
-          <h2 id={title}>{copy.title}</h2>
+          <span className="kicker" aria-hidden>
+            {piece.label[locale]}
+          </span>
+          <h2 id={title}>
+            <span className="sr-only">{piece.label[locale]}: </span>
+            {copy.title}
+          </h2>
           <p className="opening">{copy.opening}</p>
-          {copy.body.map((text) => (
-            <p key={text}>{text}</p>
+          {copy.body.map((text, index) => (
+            <p key={index}>{text}</p>
           ))}
-          <button
-            className="press details"
-            ref={trigger}
-            aria-haspopup="dialog"
-            onClick={(event) => toggle(true, event.detail > 0)}
-          >
-            {copy.action}
-            <Plus size={19} />
-          </button>
+          <div className="actions">
+            <button
+              className="press details"
+              ref={trigger}
+              aria-haspopup="dialog"
+              onClick={(event) => toggle(true, event.detail > 0)}
+            >
+              {copy.action}
+              <Plus size={19} />
+            </button>
+            {piece.store && (
+              <a className="press" href={piece.store} target="_blank" rel="noopener noreferrer">
+                {t("visit.store")}
+                <span className="sr-only">{t("visit.newTab")}</span>
+                <ArrowUpRight size={17} />
+              </a>
+            )}
+          </div>
         </div>
-        <ObjectView id={piece.id} name={piece.label[locale]} />
+        <ObjectView id={piece.id} label={t(`visit.objects.${piece.id}`)} show={show} />
       </div>
       <dialog
         ref={modal}
         aria-labelledby={`${piece.id}-detail`}
+        onClose={() => onInspect(null)}
         onCancel={(event) => {
           event.preventDefault();
           toggle(false, false);
         }}
+        onPointerDown={(event) => {
+          outside.current = event.target === event.currentTarget;
+        }}
         onClick={(event) => {
-          if (event.target === event.currentTarget) toggle(false, event.detail > 0);
+          // The second click of a double-click lands here before the panel has covered the pointer.
+          if (outside.current && event.target === event.currentTarget && event.detail < 2) toggle(false, event.detail > 0);
         }}
       >
         <div className="panel">
@@ -108,124 +170,233 @@ function Chapter({ piece, locale }: { piece: Piece; locale: Locale }) {
               <X size={22} />
             </button>
           </div>
-          <p>{copy.inspect.does}</p>
+          <p className="does">{copy.inspect.does}</p>
           <h4>{t("visit.serves")}</h4>
           <p>{copy.inspect.serves}</p>
           <h4>{t("visit.parts")}</h4>
-          <ul>
+          <ol>
             {copy.inspect.parts.map((part) => (
               <li key={part}>{part}</li>
             ))}
-          </ul>
+          </ol>
         </div>
       </dialog>
     </article>
   );
 }
 
-function jump(event: MouseEvent<HTMLAnchorElement>) {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const id = event.currentTarget.hash.slice(1);
-  const target = document.getElementById(id);
-  if (!target) return;
-  event.preventDefault();
-  const hash = id === "top" ? "" : `#${id}`;
-  if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
-  const animate =
-    event.detail > 0 && !matchMedia(reduced).matches && CSS.supports("animation-timeline: view()");
-  target.scrollIntoView({ behavior: animate ? "smooth" : "instant" });
+function Closing({
+  locale,
+  show,
+  onJump,
+}: {
+  locale: Locale;
+  show: Show;
+  onJump: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  return (
+    <footer id="contato" className="sheet closing" aria-labelledby="contato-title">
+      <div className="wrap spread">
+        <div className="intro">
+          <h2 id="contato-title">{closing[locale].title}</h2>
+          <p>{closing[locale].opening}</p>
+        </div>
+        <ObjectView id="contato" show={show} />
+      </div>
+      <div className="wrap">
+        <div className="reach">
+          <a className="press mail" data-socket href={`mailto:${contact.email}`}>
+            {contact.email}
+          </a>
+        </div>
+        <div className="edge">
+          <div className="social">
+            <button
+              className="press"
+              onClick={() => void navigator.clipboard.writeText(contact.email).then(() => setCopied(true))}
+            >
+              {copied ? <Check size={17} /> : <Copy size={17} />}
+              <span aria-live="polite">{t(copied ? "visit.copied" : "visit.copy")}</span>
+            </button>
+            <a className="press" href={contact.linkedin} target="_blank" rel="noopener noreferrer">
+              {t("visit.linkedin")}
+              <span className="sr-only">{t("visit.newTab")}</span>
+              <ArrowUpRight size={17} />
+            </a>
+          </div>
+          <a href="#top" className="press" onClick={onJump}>
+            <span className="round">
+              <ArrowUp size={19} />
+            </span>
+            <span className="back">{t("visit.back")}</span>
+          </a>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+/** The next Tab starts from where the page went, not from the link that was pressed. */
+function land(sheet: Element) {
+  const heading = document.getElementById(sheet.getAttribute("aria-labelledby")!)!;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
 }
 
 export function Visit() {
   const { t, i18n } = useTranslation();
   const locale: Locale = i18n.language === "en" ? "en" : "pt";
-  const [current, setCurrent] = useState(() => location.hash.slice(1) || "top");
-  const main = useRef<HTMLElement>(null);
+  const [current, setCurrent] = useState("top");
+  const [under, setUnder] = useState("top");
+  const [show, setShow] = useState<Show>("loading");
+  const sheets = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage>(undefined);
+  const settle = useRef(() => {});
+  const inspect = (id: string | null) => stage.current?.open(id);
 
   useEffect(() => {
-    const root = main.current!;
+    const root = sheets.current!;
     const motion = matchMedia(reduced);
-    let dispose: (() => void) | undefined;
     let cancelled = false;
+    let losses = 0;
+    function unload() {
+      stage.current?.dispose();
+      stage.current = undefined;
+    }
+    function recover() {
+      unload();
+      setShow("loading");
+      // A phone drops the graphics context of a page in the background. Take it back when the page is in view again.
+      if (++losses > 3) setShow("still");
+      else if (document.hidden) document.addEventListener("visibilitychange", load, { once: true });
+      else void load();
+    }
     async function load() {
-      dispose?.();
-      dispose = undefined;
-      if (motion.matches || !window.WebGL2RenderingContext) return;
+      unload();
+      if (motion.matches || !window.WebGL2RenderingContext) return setShow("still");
       try {
-        const { mountStudio } = await import("./studio");
-        if (!cancelled && !motion.matches && !dispose) dispose = mountStudio(root);
+        const [{ mountStage }] = await Promise.all([import("./stage"), document.fonts.ready]);
+        if (cancelled || motion.matches || stage.current) return;
+        stage.current = mountStage(root, recover);
       } catch {
-        // Keep the WebP renders if the 3D chunk or GPU is unavailable.
+        // Without the 3D chunk or a graphics card the still images stay.
       }
+      setShow(stage.current ? "live" : "still");
     }
     void load();
     motion.addEventListener("change", load);
     return () => {
       cancelled = true;
       motion.removeEventListener("change", load);
-      dispose?.();
+      document.removeEventListener("visibilitychange", load);
+      unload();
     };
   }, []);
 
+  useEffect(() => {
+    stage.current?.speak(locale);
+  }, [locale, show]);
+
   useLayoutEffect(() => {
     document.documentElement.lang = locale === "pt" ? "pt-BR" : "en";
+    document.title = t("visit.title");
     document
       .querySelector('meta[name="description"]')
       ?.setAttribute("content", t("manifest.description"));
   }, [locale, t]);
 
+  // The browser's own bar and the space of a hidden scrollbar take the colour of the sheet too.
   useLayoutEffect(() => {
-    const root = main.current!;
-    const sheets = [...root.querySelectorAll<HTMLElement>(".sheet")];
-    const bar = document.querySelector("header")!;
-    const reveal = new IntersectionObserver((entries) => {
-      for (const { target, isIntersecting } of entries) {
-        if (isIntersecting) {
-          target.classList.add("seen");
-          reveal.unobserve(target);
-        }
-      }
-    });
-    for (const target of root.querySelectorAll(".sheet, .art")) reveal.observe(target);
+    const stock = getComputedStyle(document.querySelector("header")!).getPropertyValue("--stock");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", stock);
+    document.documentElement.style.backgroundColor = stock;
+  }, [under]);
 
-    function restore() {
-      const id = location.hash.slice(1) || "top";
-      document.getElementById(id)?.scrollIntoView({ behavior: "instant" });
-    }
+  useLayoutEffect(() => {
+    const root = sheets.current!;
+    const all = [...root.querySelectorAll<HTMLElement>(".sheet")];
+    const bar = document.querySelector("header")!;
+    let place: Place = { id: "top", ratio: 0 };
+    let id = "top";
+    let tall = 0;
     let timer = 0;
     let frame = 0;
+    /** Where the top of a sheet sits when it is at rest. */
+    const rest = (sheet: Element) => bar.offsetHeight + parseFloat(getComputedStyle(sheet).scrollMarginTop);
+    function hold() {
+      const sheet = document.getElementById(place.id)!;
+      const { top, height } = sheet.getBoundingClientRect();
+      window.scrollBy({ top: top - rest(sheet) + place.ratio * height, behavior: "instant" });
+    }
+    function restore(event?: PopStateEvent) {
+      document.querySelector<HTMLDialogElement>("dialog[open]")?.close();
+      const sheet = document.getElementById(location.hash.slice(1));
+      const known = all.find((other) => other === sheet) ?? all[0];
+      place = (event ?? history).state ?? { id: known.id, ratio: 0 };
+      hold();
+      // A jump that is still gliding would add its last step to this one.
+      if (event) requestAnimationFrame(hold);
+      if (location.hash) land(known);
+    }
+    settle.current = () => {
+      const hash = id === "top" ? "" : `#${id}`;
+      history.replaceState(place, "", addresses[i18n.language as Locale] + location.search + hash);
+    };
     function sync() {
       frame = 0;
+      // Late fonts, another language or another window change the heights. The reader stays where they were.
+      if (root.offsetHeight !== tall) {
+        tall = root.offsetHeight;
+        hold();
+      }
       const line = bar.offsetHeight + (innerHeight - bar.offsetHeight) * 0.45;
-      let id = "top";
-      for (const sheet of sheets) {
-        if (sheet.getBoundingClientRect().top <= line) id = sheet.id;
+      for (const sheet of all) {
+        const { top, height } = sheet.getBoundingClientRect();
+        if (top <= line) id = sheet.id;
+        if (top <= bar.offsetHeight * 0.8) place = { id: sheet.id, ratio: (rest(sheet) - top) / height };
       }
       setCurrent(id);
+      setUnder(place.id);
       clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        const hash = id === "top" ? "" : `#${id}`;
-        if (location.hash !== hash)
-          history.replaceState(null, "", location.pathname + location.search + hash);
-      }, 150);
+      timer = window.setTimeout(settle.current, 150);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(sync);
     }
     const previous = history.scrollRestoration;
     history.scrollRestoration = "manual";
-    const start = location.hash;
-    let initial = true;
     restore();
-    void document.fonts.ready.then(() => {
-      if (initial && start && location.hash === start) restore();
-    });
-    const sizes = new ResizeObserver(schedule);
+    sync();
+    // Words that are still below the window come in once, when the reader gets to them.
+    const reveal = new IntersectionObserver(
+      (entries) => {
+        for (const { target, isIntersecting } of entries) {
+          if (!isIntersecting) continue;
+          target.classList.replace("ahead", "seen");
+          reveal.unobserve(target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    for (const target of root.querySelectorAll(".chapter-copy > *, .closing .intro > *")) {
+      if (target.getBoundingClientRect().top < innerHeight) continue;
+      target.classList.add("ahead");
+      reveal.observe(target);
+    }
+    const sizes = new ResizeObserver(sync);
     sizes.observe(root);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("popstate", restore);
     return () => {
-      initial = false;
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       reveal.disconnect();
@@ -234,22 +405,29 @@ export function Visit() {
       window.removeEventListener("popstate", restore);
       history.scrollRestoration = previous;
     };
-  }, []);
+  }, [i18n]);
+
+  function jump(event: MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const id = event.currentTarget.hash.slice(1);
+    const target = document.getElementById(id)!;
+    event.preventDefault();
+    // Back returns to where the reader was, not to where the page last came to rest.
+    if (history.state) settle.current();
+    const hash = id === "top" ? "" : `#${id}`;
+    if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
+    const animate = event.detail > 0 && !matchMedia(reduced).matches;
+    target.scrollIntoView({ behavior: animate ? "smooth" : "instant" });
+    land(target);
+  }
 
   function changeLanguage(next: Locale) {
-    if (next === locale) return;
-    const sheet = document.getElementById(current);
-    const top = sheet?.getBoundingClientRect().top;
-    void i18n.changeLanguage(next);
-    if (sheet && top !== undefined)
-      requestAnimationFrame(() => {
-        window.scrollBy(0, sheet.getBoundingClientRect().top - top);
-      });
+    void i18n.changeLanguage(next).then(() => settle.current());
   }
 
   return (
     <>
-      <header className="bar">
+      <header className="bar" data-over={under}>
         <div className="wrap bar-inner">
           <a
             className="press wordmark"
@@ -287,65 +465,58 @@ export function Visit() {
                 </button>
               ))}
             </div>
-            <a className="press contact" href={`mailto:${contact.email}`}>
+            <a
+              className="press contact"
+              href="#contato"
+              onClick={jump}
+              aria-current={current === "contato" ? "location" : undefined}
+            >
               {t("visit.contact")}
-              <ArrowUpRight size={17} />
             </a>
           </div>
         </div>
       </header>
-      <main ref={main}>
-        <section id="top" className="sheet door" aria-labelledby="name">
-          <div className="wrap spread">
-            <div className="intro">
-              <h1 id="name">
-                {door.name.split(" ")[0]}
-                <span className="star" aria-hidden="true" />{" "}
-                <span className="block">{door.name.split(" ")[1]}</span>
-              </h1>
-              <p>{door[locale]}</p>
-              <div className="social">
-                <a className="press" href={`mailto:${contact.email}`}>
-                  {contact.email}
-                  <ArrowUpRight size={17} />
+      <div ref={sheets} className={show === "still" ? "still" : undefined}>
+        <main>
+          <section id="top" className="sheet door" aria-labelledby="name">
+            <div className="wrap stand">
+              <div className="intro">
+                <h1 id="name">
+                  {door.name.split(" ").map((word) => (
+                    <span key={word}>{word} </span>
+                  ))}
+                </h1>
+                <p>{door[locale]}</p>
+                <div className="social">
+                  <a className="press" href={`mailto:${contact.email}`}>
+                    {contact.email}
+                    <ArrowUpRight size={17} />
+                  </a>
+                  <a className="press" href={contact.linkedin} target="_blank" rel="noopener noreferrer">
+                    {t("visit.linkedin")}
+                    <span className="sr-only">{t("visit.newTab")}</span>
+                    <ArrowUpRight size={17} />
+                  </a>
+                </div>
+              </div>
+              <ObjectView id="top" label={t("visit.objects.top")} show={show} />
+              <div className="foot">
+                <a href={`#${pieces[0].id}`} className="press" onClick={jump}>
+                  <span className="round">
+                    <ArrowDown size={19} />
+                  </span>
+                  {t("visit.projects")}
                 </a>
-                <a className="press" href={contact.linkedin} target="_blank" rel="noopener noreferrer">
-                  {t("visit.linkedin")}
-                  <ArrowUpRight size={17} />
-                </a>
+                <span className="location">{t("visit.location")}</span>
               </div>
             </div>
-            <ObjectView id="top" name={door.name} />
-          </div>
-          <div className="wrap edge">
-            <a href={`#${pieces[0].id}`} className="press" onClick={jump}>
-              <span className="round">
-                <ArrowDown size={19} />
-              </span>
-              {t("visit.projects")}
-            </a>
-            <span className="location">
-              <Globe2 size={17} />
-              {t("visit.location")}
-            </span>
-          </div>
-        </section>
-        {pieces.map((piece) => (
-          <Chapter key={piece.id} piece={piece} locale={locale} />
-        ))}
-        <footer className="wrap edge">
-          <a href="#top" className="press" onClick={jump}>
-            <span className="round">
-              <ArrowUp size={19} />
-            </span>
-            {t("visit.back")}
-          </a>
-          <a className="press" href={`mailto:${contact.email}`}>
-            {t("visit.contact")}
-            <ArrowUpRight size={17} />
-          </a>
-        </footer>
-      </main>
+          </section>
+          {pieces.map((piece) => (
+            <Chapter key={piece.id} piece={piece} locale={locale} show={show} onInspect={inspect} />
+          ))}
+        </main>
+        <Closing locale={locale} show={show} onJump={jump} />
+      </div>
     </>
   );
 }

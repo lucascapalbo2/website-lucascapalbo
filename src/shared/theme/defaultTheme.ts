@@ -1,7 +1,7 @@
 import { type ThemeConfig } from "./types.ts";
 
 const lightPalette = {
-  background: "#f8f6ef",
+  background: "#eef1f0",
   surface: "#ffffff",
   text: "#1d1d1f",
   textSecondary: "#6e6e73",
@@ -11,7 +11,7 @@ const lightPalette = {
   muted: "#f2f2f7",
   accent: "#1d1d1f",
   error: "#ff3b30",
-  themeColor: "#f8f6ef",
+  themeColor: "#eef1f0",
   shadowSm: "0 1px 2px rgba(0, 0, 0, 0.04)",
   shadowMd: "0 2px 12px rgba(0, 0, 0, 0.06)",
   shadowLg: "0 8px 32px rgba(0, 0, 0, 0.08)",

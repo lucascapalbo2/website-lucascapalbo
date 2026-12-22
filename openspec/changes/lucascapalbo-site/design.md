@@ -74,6 +74,18 @@ Contact is the email and the LinkedIn profile from the résumé, on the first sh
 
 A control scales down on pointer down, before the scroll starts. Under reduced motion it does not scale. The inspect surface grows from the control that opened it, already readable, and leaves toward that same control.
 
+## Revision, 2026-12-22: a spatial layer
+
+The owner asked for a page that is far more animated and in 3D. This replaces the "no WebGL world" non-goal and the "Three.js as the spatial layer" alternative above. The rest of the design stands.
+
+- **One canvas, still one document.** The objects are drawn on a canvas that lies between the sheets and the words. Nothing is walked or driven. The page scrolls natively, and the words are ordinary HTML in front of the drawing.
+- **The cable is the thread.** It leaves the computer on the first sheet and plugs into the object of each chapter, which works while the reader is there. The last plug stops short of the contact button until someone reaches for it.
+- **Depth is still the stack of sheets.** With room for it, a chapter holds still while its object tells its part. On a phone nothing holds.
+- **The name is the ground.** The computer stands on the surname and its cable runs behind the letters, so the first screen stops working under another name.
+- **Records are still records.** A piece without an object still gets its sheet, its place in the bar and the cable passing by.
+- **No motion, or no WebGL.** The same page with a still image of each object, and no held chapters.
+- **An address per language.** `/` and `/en/` are both written as finished HTML at build time, so the words arrive before any script.
+
 ## Risks / Trade-offs
 
 - [The sheet stack still reads as a generic scrollytelling template] → Each sheet's object has to be specific to that work, and the first screen has to fail if the name is swapped. Check the first screen against the forbidden signatures before calling the visit done.

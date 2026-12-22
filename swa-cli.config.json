@@ -1,14 +1,12 @@
 {
   "$schema": "https://aka.ms/azure/static-web-apps-cli/schema",
   "configurations": {
-    "react-web-template": {
+    "website-lucascapalbo": {
       "appLocation": ".",
       "outputLocation": "build",
-      "appBuildCommand": "vite build",
+      "appBuildCommand": "npm run build",
       "run": "npm run dev",
-      "appDevserverUrl": "http://localhost:3000",
-      "appName": "react-web-template",
-      "resourceGroup": "react-web-template-rg"
+      "appDevserverUrl": "http://localhost:3000"
     }
   }
 }

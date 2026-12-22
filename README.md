@@ -1,109 +1,32 @@
-# React Web Template
+# lucascapalbo.com
 
-Blank React/Vite template for desktop and tablet web apps. Firebase Auth, hexagonal architecture (diplomat pattern), Base UI + Tailwind CSS v4, i18n (pt/en/es), and dark mode.
+One page, four pieces of work and an email address. Portuguese at `/`, English at `/en/`.
 
-Pair with [`react-web-mobile-template`](https://github.com/lucascapalbo2/react-web-mobile-template) for the mobile PWA counterpart.
+An orange cable leaves the computer on the first sheet and plugs into each project on the way down. The last plug stops just short of the contact button and waits for the visitor.
 
-## Stack
-
-- React 19 + TypeScript 7 (`tsc`) with TypeScript 6 kept for ESLint
-- Vite 8 (Rolldown)
-- React Router 7 (`createBrowserRouter`)
-- Firebase Auth 13 (email/password + Google popup)
-- Tailwind CSS v4 + Base UI
-- TanStack Query + Sonner
-- Native `fetch` behind `HttpPort`
-- i18next (pt, en, es)
-- Vitest 5
-
-Agent instructions: [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
-
-## Setup
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:3000
+npm run build    # typecheck, bundle, then write both languages as finished HTML in build/
+npm run lint
+npm test
 ```
 
-Local app: `http://localhost:3000`
+## Where things are
 
-Firebase and theme config live in `src/config/` (base, staging, prod, preview, test), selected by hostname and `import.meta.env.MODE`. Rename the app via `src/config/constants.ts` (`applicationName`).
+| Path | What it holds |
+|------|---------------|
+| `src/visit/pieces.ts` | The words of every sheet, in both languages |
+| `src/visit/Visit.tsx`, `src/visit/visit.css` | The page |
+| `src/visit/stage/` | The 3D: a file per object, plus the cable, the light and the visitor's hands |
+| `src/visit/head.ts`, `src/visit/prerender.tsx` | Titles, link previews and the HTML each language ships with |
+| `public/objects/` | Still images of the objects, for reduced motion and for browsers without WebGL |
+| `openspec/changes/lucascapalbo-site/` | What the site has to do, and why |
 
-## Scripts
+## Add a project
 
-| Command | Description |
-|---------|-------------|
-| `npm run dev` | Dev server (port 3000) |
-| `npm run build` | Typecheck + production build → `build/` |
-| `npm run preview` | Preview production build |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest |
-
-## Routes
-
-| Route | Access |
-|-------|--------|
-| `/home` | Public |
-| `/login` | Public |
-| `/teste`, `/me` | Authenticated |
-
-Defined in [`src/app/routes.tsx`](src/app/routes.tsx).
-
-## Architecture
-
-Hexagonal / clean architecture inspired by the Nubank diplomat pattern:
-
-```
-src/
-  domain/           — Pure rules (error keys, entities)
-  application/
-    ports/          — AuthPort, HttpPort, StoragePort, RouterPort
-    use-cases/      — authentication, etc.
-  adapters/         — Firebase, Axios, localStorage
-  composition/      — SystemProvider, makeSystem, useSystem
-  diplomat/         — UI (presentation/, http-client/)
-  config/           — Environment, menu, constants
-  shared/           — i18n, theme, shadcn/ui, auth helpers
-  app/              — App shell and routes
-```
-
-Legacy paths (`protocols/`, `infra/`, `controllers/`, `factories/`, `@/system`) re-export from the layers above for compatibility.
-
-### Theme & i18n
-
-- Tokens in `src/shared/theme/defaultTheme.ts` (Apple-style neutrals, light/dark)
-- Runtime CSS variables via `ColorSchemeProvider` → Tailwind utilities (`bg-surface`, `text-foreground`, …)
-- User preference: light / dark / system (persisted in `localStorage`)
-- Strings in `src/shared/i18n/messages/`
-
-### UI
-
-- UI primitives in `src/shared/components/ui/` (Base UI)
-- Layout shell: collapsible sidebar (desktop) + sheet drawer (mobile breakpoint ≤1024px)
-- Do not add Ant Design or styled-components — use Tailwind + existing primitives
-
-## Deploy
-
-### Azure Static Web Apps
-
-- Build: `npm run build`
-- Output: `build/`
-
-### Vercel
-
-- Build: `npm run build`
-- Output: `build`
-- SPA fallback via `vercel.json`
-
-## Agent context
-
-See [`AGENTS.md`](AGENTS.md) and [`CLAUDE.md`](CLAUDE.md).
-
-## Related template
-
-| Template | Best for |
-|----------|----------|
-| **react-web-template** (this repo) | Dashboards, backoffice, desktop/tablet |
-| [react-web-mobile-template](https://github.com/lucascapalbo2/react-web-mobile-template) | Consumer apps, field apps, mobile PWA |
-
-Both share the same design system, theme tokens, i18n keys, and hexagonal layout.
+1. Add a record to `src/visit/pieces.ts`, in Portuguese and English. The bar, the page and the cable pick it up.
+2. Give it a colour next to the others in `src/visit/visit.css` and a line in `visit.objects` in the message files.
+3. When it has an object, write it in `src/visit/stage/`, list it in `stage/index.ts` and save its still image as `public/objects/<id>.webp`. Until then the sheet works without one.

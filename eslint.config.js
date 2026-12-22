@@ -34,10 +34,4 @@ export default defineConfig([
       ],
     },
   },
-  {
-    files: ['src/system.tsx'],
-    rules: {
-      'react-refresh/only-export-components': 'off',
-    },
-  },
 ])
