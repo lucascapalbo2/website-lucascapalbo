@@ -826,16 +826,19 @@ dialog::backdrop {
   h1 {
     grid-area: 1 / 1;
     padding-block: 0.02em 0.22em;
-    min-height: 3.56em;
+    min-height: 3.7em;
   }
   h1 span:last-child {
     align-self: start;
   }
   .stand .art {
     grid-area: 1 / 1;
-    width: min(88%, var(--name) * 2.9);
+    /* Small enough for its dark screen to start below the first name. */
+    width: min(88%, var(--name) * 2.65);
     margin-bottom: calc(var(--name) * 0.72);
-    translate: 4%;
+    /* Not `translate`: that would lift the still image in front of the name. */
+    position: relative;
+    left: 4%;
   }
   .stand .intro p {
     grid-area: 2 / 1;

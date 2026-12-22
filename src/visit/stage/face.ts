@@ -95,7 +95,8 @@ export function face() {
       if (flash > 0) {
         const w = W * easeOut(beat(power, 0, 0.22));
         const h = mix(0.6, H, easeOut(spread));
-        ctx.globalAlpha = flash;
+        // A full screen as bright as the first line would look like the case.
+        ctx.globalAlpha = flash * mix(1, 0.1, easeOut(spread));
         ctx.shadowBlur = 30;
         ctx.fillStyle = ctx.shadowColor = light;
         ctx.fillRect(((W - w) / 2) * CELL, ((H - h) / 2) * CELL, w * CELL, h * CELL);
