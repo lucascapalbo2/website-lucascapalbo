@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lucascapalbo.com/sitemap.xml
+Sitemap: https://gray-cliff-01dba1710.5.azurestaticapps.net/sitemap.xml

@@ -4,7 +4,7 @@ import { addresses } from "./address.ts";
 import { contact } from "./contact.ts";
 import type { Locale } from "./pieces.ts";
 
-export const origin = "https://lucascapalbo.com";
+export const origin = "https://gray-cliff-01dba1710.5.azurestaticapps.net";
 
 const words = { pt, en };
 export const tags: Record<Locale, string> = { pt: "pt-BR", en: "en" };
