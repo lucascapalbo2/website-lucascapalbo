@@ -97,7 +97,7 @@ export const pieces: Piece[] = [
         "Fiz o Ajudme porque quase sempre lembro do assunto de uma nota. Das palavras que usei, nem tanto.",
       body: [
         "Se eu anotar “reservar uma mesa pra sexta”, quero poder perguntar “que jantar eu marquei?”. O chat do Ajudme procura pelo sentido e responde com o que eu escrevi.",
-        "Também dá pra conversar sobre uma nota só. Estou testando a versão de iPhone pelo TestFlight.",
+        "Também dá pra conversar sobre uma nota só.",
       ],
       action: "Ver como o chat funciona",
       inspect: {
@@ -117,7 +117,7 @@ export const pieces: Piece[] = [
         "I built Ajudme because I can usually remember what a note was about. The exact words I used are another story.",
       body: [
         "If I write “book a table for Friday,” I want to be able to ask “What dinner did I plan?” Ajudme’s chat searches by meaning and answers with what I wrote.",
-        "I can also chat about a single note. I’m testing the iPhone version on TestFlight.",
+        "I can also chat about a single note.",
       ],
       action: "How the chat works",
       inspect: {
