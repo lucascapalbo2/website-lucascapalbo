@@ -53,19 +53,17 @@ export const pieces: Piece[] = [
         "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Queria que um time pudesse aproveitar o que outro já tinha feito.",
       body: [
         "Por isso, quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
-        "Também fundei a plataforma de automação do banco. Em 2023, a UiPath reconheceu esse trabalho pela excelência em automação no Brasil.",
-        "Hoje sou Lead Software Engineer e referência técnica pra cerca de 40 engenheiros.",
+        "Entrei no Nubank em 2021 pra trabalhar com RPA e só depois fui pra IA. Hoje sou Lead Software Engineer e referência técnica pra cerca de 40 engenheiros.",
       ],
-      action: "Conhecer as plataformas",
+      action: "Por dentro do AI Enablement",
       inspect: {
         does: "No AI Enablement, um time publica um plugin ou uma skill e escolhe quem pode usar. Outros times podem aproveitar o que já passou por aprovação.",
         serves:
-          "Engenheiros e colegas de outras áreas, inclusive quem quer criar uma skill sem programar.",
+          "Engenheiros e colegas de outras áreas do Nubank.",
         parts: [
           "No console ficam as políticas, os acessos e o acompanhamento dos agentes de IA que os times usam. Fiz a interface em React e o backend em Clojure e Python.",
           "Agrupamos plugins e skills por função e área do banco.",
-          "A plataforma de automação coordena cerca de 100 mil execuções por dia em mais de 250 sistemas e agentes, da classificação de chamados à portabilidade de investimentos.",
-          "Juntas, as plataformas já economizaram mais de um milhão de horas de engenharia.",
+          "Quem não programa cria uma skill por um fluxo mais simples.",
         ],
       },
     },
@@ -75,19 +73,17 @@ export const pieces: Piece[] = [
         "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. I wanted teams to be able to build on each other’s work.",
       body: [
         "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
-        "I also founded the bank’s automation platform. In 2023, UiPath recognized that work for excellence in automation in Brazil.",
-        "Today I’m a Lead Software Engineer and the technical go-to for about 40 engineers.",
+        "I joined Nubank in 2021 to work on RPA and only later moved to AI. Today I’m a Lead Software Engineer and the technical go-to for about 40 engineers.",
       ],
-      action: "Explore the platforms",
+      action: "Inside AI Enablement",
       inspect: {
         does: "On AI Enablement, teams publish plugins and skills and decide who gets access. Other teams can reuse what has already been approved.",
         serves:
-          "Engineers and colleagues across the bank, including people who want to create a skill without writing code.",
+          "Engineers and colleagues from other areas of Nubank.",
         parts: [
           "The console brings together policies, access and monitoring for the AI agents teams use. I built the interface in React and the backend in Clojure and Python.",
           "We bundle plugins and skills by role and business unit.",
-          "The automation platform handles about 100,000 runs a day across more than 250 systems and agents, from classifying tickets to transferring investments between institutions.",
-          "Together, the platforms have saved more than a million engineering hours.",
+          "People who don’t code can create a skill through a simpler flow.",
         ],
       },
     },
@@ -146,7 +142,7 @@ export const pieces: Piece[] = [
         "É só um amigo pedir uma indicação que eu esqueço o nome de todos os restaurantes onde já comi. Foi por isso que fiz o Couvert.",
       body: [
         "Registro a visita, dou uma nota e escrevo o que pediria de novo. Na hora de indicar um lugar, posso mandar uma lista inteira.",
-        "Desenvolvi o Couvert sozinho. Ele já está na App Store.",
+        "Publiquei meu primeiro site com quase 12 anos. O Couvert veio 14 anos depois, feito em noites e fins de semana. É meu primeiro app na App Store.",
       ],
       action: "Por dentro do Couvert",
       inspect: {
@@ -166,7 +162,7 @@ export const pieces: Piece[] = [
         "I made Couvert for the moment a friend asks where to eat and I forget the name of every restaurant I’ve ever been to.",
       body: [
         "I log each visit, give it a rating and jot down what I’d order again. Next time someone asks, I can send a whole list.",
-        "I built Couvert on my own. It’s available on the App Store.",
+        "I published my first website when I was almost 12. Couvert came 14 years later, built on nights and weekends. It’s my first app on the App Store.",
       ],
       action: "Inside Couvert",
       inspect: {
@@ -187,36 +183,42 @@ export const pieces: Piece[] = [
     pt: {
       title: "Comecei pelos relatórios.",
       opening:
-        "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi aí que comecei a automatizar o trabalho que vinha antes do relatório.",
+        "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi lá que comecei a trabalhar com RPA, automatizando o que vinha antes do relatório.",
       body: [
-        "Na Oxiteno, eu escrevia consultas e testava integrações. Na Nestlé, passei a construir robôs que trabalhavam com o SAP.",
-        "No Nubank, a pergunta mudou. Como fazer pra que outros times também consigam criar com IA sem começar do zero?",
+        "Em 2021, levei isso pro Nubank. Por anos fiz robôs pras áreas de negócio, como o da portabilidade de investimentos (STVM). Os projetos de RPA já economizaram mais de um milhão de horas.",
+        "Também fundei a plataforma de automação do banco. Em 2023, a UiPath reconheceu esse trabalho pela excelência em automação no Brasil.",
       ],
       action: "Ver o que eu automatizava",
       inspect: {
-        does: "Eu conectava sistemas e automatizava tarefas repetitivas no SAP. Nos painéis, as equipes acompanhavam os resultados.",
-        serves: "As equipes que consultavam os dados da operação na Oxiteno e na Nestlé Brasil.",
+        does: "Eu conectava sistemas e criava robôs pra tarefas repetitivas, primeiro no SAP e depois nas áreas de negócio do Nubank.",
+        serves: "Equipes de operação e de negócio na Oxiteno, na Nestlé Brasil e no Nubank.",
         parts: [
           "Na Oxiteno, usava SQL pra consultar os dados e Tableau pra montar os relatórios.",
           "Na Nestlé, desenvolvia as automações e montava painéis no Power BI.",
+          "No Nubank, a plataforma de automação coordena cerca de 100 mil execuções por dia em mais de 250 sistemas e agentes.",
+          "Em uma semana, meu time refez um robô que tratava 6 mil itens por mês. Ele passou a dar conta de 123 mil.",
+          "Também participei do primeiro projeto de RPA com IA do Nu Colômbia.",
         ],
       },
     },
     en: {
       title: "I started with reports.",
       opening:
-        "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I started automating the work that went into a report.",
+        "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I got into RPA, automating the work that went into a report.",
       body: [
-        "At Oxiteno I wrote queries and tested integrations. At Nestlé I started building bots that worked with SAP.",
-        "By the time I got to Nubank, I had a different question. How could other teams build with AI without starting from scratch?",
+        "In 2021 I took that to Nubank. For years I built bots for business teams, like the one that handles investment transfers into the bank (STVM). The RPA projects have saved more than a million hours.",
+        "I also founded the bank’s automation platform. In 2023, UiPath recognized that work for excellence in automation in Brazil.",
       ],
       action: "What I automated",
       inspect: {
-        does: "I connected systems and automated repetitive tasks in SAP. Teams could track the results in dashboards.",
-        serves: "Teams at Oxiteno and Nestlé Brazil who relied on operational data.",
+        does: "I connected systems and built bots for repetitive tasks, first in SAP and then for Nubank’s business teams.",
+        serves: "Operations and business teams at Oxiteno, Nestlé Brazil and Nubank.",
         parts: [
           "At Oxiteno I queried data with SQL and built reports in Tableau.",
           "At Nestlé I wrote automations and built Power BI dashboards.",
+          "At Nubank, the automation platform handles about 100,000 runs a day across more than 250 systems and agents.",
+          "In one week, my team rebuilt a bot that processed 6,000 items a month. It went on to handle 123,000.",
+          "I also worked on Nu Colombia’s first RPA project with AI.",
         ],
       },
     },
