@@ -185,8 +185,8 @@ export const pieces: Piece[] = [
       opening:
         "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi lá que comecei a trabalhar com RPA, automatizando o que vinha antes do relatório.",
       body: [
-        "Em 2021, levei isso pro Nubank. Por anos fiz robôs pras áreas de negócio, como o da portabilidade de investimentos (STVM). Os projetos de RPA já economizaram mais de um milhão de horas.",
-        "Também fundei a plataforma de automação do banco. Em 2023, a UiPath reconheceu esse trabalho pela excelência em automação no Brasil.",
+        "Em 2021, levei isso pro Nubank. Lá fiz com RPA a portabilidade de investimentos (STVM), que leva ativos de uma corretora pra outra sem o cliente precisar vender nada. Conectada direto ao app, ela já atendeu milhões de pessoas.",
+        "Também fundei a plataforma de automação do banco, reconhecida pela UiPath em 2023. Os projetos de RPA já economizaram mais de um milhão de horas.",
       ],
       action: "Ver o que eu automatizava",
       inspect: {
@@ -206,8 +206,8 @@ export const pieces: Piece[] = [
       opening:
         "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I got into RPA, automating the work that went into a report.",
       body: [
-        "In 2021 I took that to Nubank. For years I built bots for business teams, like the one that handles investment transfers into the bank (STVM). The RPA projects have saved more than a million hours.",
-        "I also founded the bank’s automation platform. In 2023, UiPath recognized that work for excellence in automation in Brazil.",
+        "In 2021 I took that to Nubank. There I used RPA to build investment transfers (STVM), which move assets from one brokerage to another without the customer having to sell anything. Connected directly to the app, they have served millions of people.",
+        "I also founded the bank’s automation platform, recognized by UiPath in 2023. The RPA projects have saved more than a million hours.",
       ],
       action: "What I automated",
       inspect: {
