@@ -27,8 +27,8 @@ export type Piece = {
 
 export const door = {
   name: "Lucas Capalbo",
-  pt: "No Nubank, criei a plataforma que governa e facilita o uso de IA. Também fiz um app só pra lembrar onde comi bem.",
-  en: "I created the platform that governs AI at Nubank and makes it easier to use. I also made an app just to keep track of my favorite restaurants.",
+  pt: "No Nubank, criei a plataforma que governa e facilita o uso de IA. Também fiz o Couvert, um guia dos restaurantes de São Paulo.",
+  en: "I created the platform that governs AI at Nubank and makes it easier to use. I also made Couvert, a guide to São Paulo’s restaurants.",
 } as const;
 
 export const closing = {
@@ -96,18 +96,18 @@ export const pieces: Piece[] = [
       opening:
         "Fiz o Ajudme porque quase sempre lembro do assunto de uma nota. Das palavras que usei, nem tanto.",
       body: [
-        "Se eu anotar “reservar uma mesa pra sexta”, quero achar essa nota procurando por “jantar”. A busca do Ajudme leva em conta tanto as palavras quanto o sentido.",
-        "Também posso fazer uma pergunta direto no chat. Estou testando a versão de iPhone pelo TestFlight.",
+        "Se eu anotar “reservar uma mesa pra sexta”, quero poder perguntar “que jantar eu marquei?”. O chat do Ajudme procura pelo sentido e responde com o que eu escrevi.",
+        "Também dá pra conversar sobre uma nota só. Estou testando a versão de iPhone pelo TestFlight.",
       ],
-      action: "Ver como a busca funciona",
+      action: "Ver como o chat funciona",
       inspect: {
-        does: "Posso perguntar “o que combinei pra sexta?” e o Ajudme procura a resposta nas minhas anotações.",
+        does: "No Ajudme, organizo as notas com tags e calendário e posso importar as que estavam em outro app. Quando não sei onde anotei, pergunto no chat.",
         serves:
           "Fiz pra mim e pra quem tem muito mais disposição pra anotar do que pra organizar pastas.",
         parts: [
-          "O app em React Native salva as notas por uma API que fiz em Flask.",
-          "O Azure AI Search combina a busca por palavras com a comparação de vetores de texto.",
-          "O chat usa os trechos encontrados como contexto pra gerar a resposta.",
+          "Fiz o app em React Native e a API em Flask, com as notas guardadas no Azure Cosmos DB.",
+          "Cada nota salva vira um vetor. Quando pergunto, a API compara os vetores e dá um peso extra pras palavras iguais.",
+          "As notas mais próximas, no máximo cinco, viram o contexto da resposta.",
         ],
       },
     },
@@ -116,18 +116,18 @@ export const pieces: Piece[] = [
       opening:
         "I built Ajudme because I can usually remember what a note was about. The exact words I used are another story.",
       body: [
-        "If I write “book a table for Friday,” I want that note to come up when I search for “dinner.” Ajudme looks for matches in both wording and meaning.",
-        "I can also ask a question in the chat. I’m testing the iPhone version on TestFlight.",
+        "If I write “book a table for Friday,” I want to be able to ask “What dinner did I plan?” Ajudme’s chat searches by meaning and answers with what I wrote.",
+        "I can also chat about a single note. I’m testing the iPhone version on TestFlight.",
       ],
-      action: "How search works",
+      action: "How the chat works",
       inspect: {
-        does: "I can ask “What did I agree to do on Friday?” and Ajudme looks through my notes for the answer.",
+        does: "In Ajudme I organize notes with tags and a calendar, and I can import the ones I kept in another app. When I don’t know where I wrote something, I ask the chat.",
         serves:
           "I made it for myself and anyone else who would rather take notes than sort them into folders.",
         parts: [
-          "The React Native app saves notes through a Flask API I wrote.",
-          "Azure AI Search combines keyword matches with vector similarity.",
-          "The chat uses the passages it finds as context for its reply.",
+          "I built the app in React Native and the API in Flask, with notes stored in Azure Cosmos DB.",
+          "Every saved note becomes a vector. When I ask something, the API compares vectors and gives matching words extra weight.",
+          "The closest notes, five at most, become the context for the reply.",
         ],
       },
     },
@@ -139,40 +139,44 @@ export const pieces: Piece[] = [
     pt: {
       title: "Qual era o nome daquele lugar?",
       opening:
-        "É só um amigo pedir uma indicação que eu esqueço o nome de todos os restaurantes onde já comi. Foi por isso que fiz o Couvert.",
+        "É só um amigo pedir uma indicação que eu esqueço todos os lugares onde já comi. Fiz o Couvert por isso, e ele virou um guia de São Paulo inteiro.",
       body: [
-        "Registro a visita, dou uma nota e escrevo o que pediria de novo. Na hora de indicar um lugar, posso mandar uma lista inteira.",
-        "Publiquei meu primeiro site com quase 12 anos. O Couvert veio 14 anos depois, feito em noites e fins de semana. É meu primeiro app na App Store.",
+        "São cerca de 2 mil restaurantes e bares, com 17 premiações e os favoritos de mais de 250 chefs e especialistas. Conto a ocasião e o bairro, e o chat indica onde ir e explica por quê.",
+        "Publiquei meu primeiro site com quase 12 anos. O Couvert veio 14 anos depois, feito em noites e fins de semana, e foi meu primeiro app na App Store.",
       ],
       action: "Por dentro do Couvert",
       inspect: {
-        does: "O Couvert é um diário de restaurantes. Dá pra consultar visitas passadas, montar listas e trocar recomendações com amigos.",
+        does: "O Couvert ajuda antes, durante e depois da mesa: indica onde ir, combina a saída com os amigos e guarda o que cada um achou.",
         serves:
-          "Quem gosta de sair pra comer e prefere a indicação de um amigo à média de avaliações de desconhecidos.",
+          "Quem gosta de sair pra comer e não quer escolher pela média de avaliações de desconhecidos.",
         parts: [
-          "Fiz o app em React Native, com uma API em Flask na Azure. Ele usa a localização do celular pra encontrar o restaurante.",
-          "Cada visita tem sua própria avaliação. Posso voltar ao mesmo lugar e mudar de opinião.",
-          "Criei um servidor MCP pra que agentes de IA possam consultar os dados do app.",
+          "O guia tem mapa, busca, prêmios de cada ano e listas de chefs que dá pra seguir.",
+          "O chat considera o pedido, meu gosto, os prêmios e a distância. Ele aprende o que eu conto, e posso apagar o que ele sabe.",
+          "No diário, cada visita tem sua própria nota. As listas podem ser feitas a várias mãos.",
+          "Vejo por onde meus amigos andaram e chamo o grupo pra sair.",
+          "O app é em React Native, com widgets e atalhos da Siri no iPhone. A API é em FastAPI, na Azure. Hoje somos dois no código.",
         ],
       },
     },
     en: {
       title: "What was that place called?",
       opening:
-        "I made Couvert for the moment a friend asks where to eat and I forget the name of every restaurant I’ve ever been to.",
+        "I made Couvert for the moment a friend asks where to eat and I forget every place I’ve ever been. It grew into a guide to all of São Paulo.",
       body: [
-        "I log each visit, give it a rating and jot down what I’d order again. Next time someone asks, I can send a whole list.",
-        "I published my first website when I was almost 12. Couvert came 14 years later, built on nights and weekends. It’s my first app on the App Store.",
+        "It covers about 2,000 restaurants and bars, with 17 awards and the favorites of over 250 chefs and food experts. I give the chat an occasion and a neighborhood, and it suggests where to go and says why.",
+        "I published my first website when I was almost 12. Couvert came 14 years later, built on nights and weekends, and was my first app on the App Store.",
       ],
       action: "Inside Couvert",
       inspect: {
-        does: "Couvert is a restaurant journal. I can look up past visits, make lists and trade recommendations with friends.",
+        does: "Couvert helps before, during and after the meal: it suggests where to go, gets friends together and keeps what everyone thought.",
         serves:
-          "People who would take a friend’s recommendation over the average rating from a roomful of strangers.",
+          "People who love eating out and don’t want to choose by the average rating from a roomful of strangers.",
         parts: [
-          "I built the app in React Native, with a Flask API on Azure. It uses the phone’s location to find the restaurant.",
-          "I rate each visit separately, so I can go back and change my mind.",
-          "I wrote an MCP server that lets AI agents query the app’s data.",
+          "The guide has a map, search, each year’s awards and chefs’ lists you can follow.",
+          "The chat weighs the request, my taste, awards and distance. It learns from what I tell it, and I can erase what it knows.",
+          "In the journal, every visit gets its own rating. Friends can edit a list together.",
+          "I see where my friends have been and invite the group out.",
+          "The app is in React Native, with widgets and Siri shortcuts on iPhone. The API is in FastAPI, on Azure. Today there are two of us writing the code.",
         ],
       },
     },
