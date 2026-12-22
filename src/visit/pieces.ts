@@ -53,7 +53,7 @@ export const pieces: Piece[] = [
         "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Com ela, um time aproveita o que outro já fez.",
       body: [
         "Quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
-        "Entrei no Nubank em 2021 pra trabalhar com RPA e só depois fui pra IA. Hoje sou Lead Software Engineer e referência técnica pra cerca de 40 engenheiros.",
+        "Entrei no Nubank em 2021 pra trabalhar com RPA e só depois fui pra IA. Hoje sou Lead Software Engineer.",
       ],
       action: "Por dentro do AI Enablement",
       inspect: {
@@ -73,7 +73,7 @@ export const pieces: Piece[] = [
         "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. With it, teams can build on each other’s work.",
       body: [
         "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
-        "I joined Nubank in 2021 to work on RPA and only later moved to AI. Today I’m a Lead Software Engineer and the technical go-to for about 40 engineers.",
+        "I joined Nubank in 2021 to work on RPA and only later moved to AI. Today I’m a Lead Software Engineer.",
       ],
       action: "Inside AI Enablement",
       inspect: {
@@ -154,7 +154,7 @@ export const pieces: Piece[] = [
           "O chat considera o pedido, meu gosto, os prêmios e a distância. Ele aprende o que eu conto, e posso apagar o que ele sabe.",
           "No diário, cada visita tem sua própria nota. As listas podem ser feitas a várias mãos.",
           "Vejo por onde meus amigos andaram e chamo o grupo pra sair.",
-          "O app é em React Native, com widgets e atalhos da Siri no iPhone. A API é em FastAPI, na Azure. Hoje somos dois no código.",
+          "O app é em React Native, com widgets e atalhos da Siri no iPhone. A API é em FastAPI, na Azure.",
         ],
       },
     },
@@ -176,7 +176,7 @@ export const pieces: Piece[] = [
           "The chat weighs the request, my taste, awards and distance. It learns from what I tell it, and I can erase what it knows.",
           "In the journal, every visit gets its own rating. Friends can edit a list together.",
           "I see where my friends have been and invite the group out.",
-          "The app is in React Native, with widgets and Siri shortcuts on iPhone. The API is in FastAPI, on Azure. Today there are two of us writing the code.",
+          "The app is in React Native, with widgets and Siri shortcuts on iPhone. The API is in FastAPI, on Azure.",
         ],
       },
     },
