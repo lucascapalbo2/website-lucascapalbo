@@ -27,8 +27,8 @@ export type Piece = {
 
 export const door = {
   name: "Lucas Capalbo",
-  pt: "No Nubank, crio ferramentas pra quem desenvolve agentes de IA. Também fiz um app só pra lembrar onde comi bem.",
-  en: "I build tools for teams working on AI agents at Nubank. I also made an app just to keep track of my favorite restaurants.",
+  pt: "No Nubank, criei a plataforma que governa e facilita o uso de IA. Também fiz um app só pra lembrar onde comi bem.",
+  en: "I created the platform that governs AI at Nubank and makes it easier to use. I also made an app just to keep track of my favorite restaurants.",
 } as const;
 
 export const closing = {
@@ -50,40 +50,44 @@ export const pieces: Piece[] = [
     pt: {
       title: "Alguém já fez essa integração?",
       opening:
-        "Desenhei e hoje lidero a plataforma de agentes de IA do Nubank. Queria que um time pudesse aproveitar o que outro já tinha feito.",
+        "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Queria que um time pudesse aproveitar o que outro já tinha feito.",
       body: [
         "Por isso, quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
-        "Também criei a plataforma de automação do banco. Ainda trabalho nela, tanto na classificação de chamados quanto na portabilidade de investimentos.",
+        "Também fundei a plataforma de automação do banco. Em 2023, a UiPath reconheceu esse trabalho pela excelência em automação no Brasil.",
+        "Hoje sou Lead Software Engineer e referência técnica pra cerca de 40 engenheiros.",
       ],
       action: "Conhecer as plataformas",
       inspect: {
-        does: "Um time publica as ferramentas do seu agente e escolhe quem pode usá-las. Outros times podem aproveitar o que já passou por aprovação.",
+        does: "No AI Enablement, um time publica um plugin ou uma skill e escolhe quem pode usar. Outros times podem aproveitar o que já passou por aprovação.",
         serves:
           "Engenheiros e colegas de outras áreas, inclusive quem quer criar uma skill sem programar.",
         parts: [
-          "O console reúne as regras de acesso e o histórico de execução dos agentes.",
+          "No console ficam as políticas, os acessos e o acompanhamento dos agentes de IA que os times usam. Fiz a interface em React e o backend em Clojure e Python.",
           "Agrupamos plugins e skills por função e área do banco.",
-          "A plataforma de automação coordena cerca de 100 mil execuções por dia em mais de 250 sistemas e agentes.",
+          "A plataforma de automação coordena cerca de 100 mil execuções por dia em mais de 250 sistemas e agentes, da classificação de chamados à portabilidade de investimentos.",
+          "Juntas, as plataformas já economizaram mais de um milhão de horas de engenharia.",
         ],
       },
     },
     en: {
       title: "Has anyone built this integration yet?",
       opening:
-        "I designed and now lead Nubank’s AI agent platform. I wanted teams to be able to build on each other’s work.",
+        "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. I wanted teams to be able to build on each other’s work.",
       body: [
         "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
-        "I also built the bank’s automation platform. I still work on it. We use it to classify support tickets and transfer investments between institutions.",
+        "I also founded the bank’s automation platform. In 2023, UiPath recognized that work for excellence in automation in Brazil.",
+        "Today I’m a Lead Software Engineer and the technical go-to for about 40 engineers.",
       ],
       action: "Explore the platforms",
       inspect: {
-        does: "Teams publish tools for their agents and decide who gets access. Other teams can reuse tools that have already been approved.",
+        does: "On AI Enablement, teams publish plugins and skills and decide who gets access. Other teams can reuse what has already been approved.",
         serves:
           "Engineers and colleagues across the bank, including people who want to create a skill without writing code.",
         parts: [
-          "The console shows access policies and a record of each agent’s activity.",
+          "The console brings together policies, access and monitoring for the AI agents teams use. I built the interface in React and the backend in Clojure and Python.",
           "We bundle plugins and skills by role and business unit.",
-          "The automation platform handles about 100,000 runs a day across more than 250 systems and agents.",
+          "The automation platform handles about 100,000 runs a day across more than 250 systems and agents, from classifying tickets to transferring investments between institutions.",
+          "Together, the platforms have saved more than a million engineering hours.",
         ],
       },
     },
@@ -146,13 +150,13 @@ export const pieces: Piece[] = [
       ],
       action: "Por dentro do Couvert",
       inspect: {
-        does: "O Couvert é um diário de restaurantes. Dá pra consultar visitas passadas, montar listas e trocar recomendações.",
+        does: "O Couvert é um diário de restaurantes. Dá pra consultar visitas passadas, montar listas e trocar recomendações com amigos.",
         serves:
           "Quem gosta de sair pra comer e prefere a indicação de um amigo à média de avaliações de desconhecidos.",
         parts: [
-          "Uso a localização do celular pra encontrar o restaurante.",
+          "Fiz o app em React Native, com uma API em Flask na Azure. Ele usa a localização do celular pra encontrar o restaurante.",
           "Cada visita tem sua própria avaliação. Posso voltar ao mesmo lugar e mudar de opinião.",
-          "Criei um servidor MCP pra que agentes possam consultar os dados do app.",
+          "Criei um servidor MCP pra que agentes de IA possam consultar os dados do app.",
         ],
       },
     },
@@ -166,13 +170,13 @@ export const pieces: Piece[] = [
       ],
       action: "Inside Couvert",
       inspect: {
-        does: "Couvert is a restaurant journal. I can look up past visits, make lists and trade recommendations.",
+        does: "Couvert is a restaurant journal. I can look up past visits, make lists and trade recommendations with friends.",
         serves:
           "People who would take a friend’s recommendation over the average rating from a roomful of strangers.",
         parts: [
-          "I use my phone’s location to find the restaurant.",
+          "I built the app in React Native, with a Flask API on Azure. It uses the phone’s location to find the restaurant.",
           "I rate each visit separately, so I can go back and change my mind.",
-          "I wrote an MCP server that lets agents query the app’s data.",
+          "I wrote an MCP server that lets AI agents query the app’s data.",
         ],
       },
     },
@@ -186,7 +190,7 @@ export const pieces: Piece[] = [
         "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi aí que comecei a automatizar o trabalho que vinha antes do relatório.",
       body: [
         "Na Oxiteno, eu escrevia consultas e testava integrações. Na Nestlé, passei a construir robôs que trabalhavam com o SAP.",
-        "No Nubank, a pergunta mudou. Como fazer pra que outros times também consigam criar e acompanhar as próprias automações?",
+        "No Nubank, a pergunta mudou. Como fazer pra que outros times também consigam criar com IA sem começar do zero?",
       ],
       action: "Ver o que eu automatizava",
       inspect: {
@@ -204,7 +208,7 @@ export const pieces: Piece[] = [
         "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I started automating the work that went into a report.",
       body: [
         "At Oxiteno I wrote queries and tested integrations. At Nestlé I started building bots that worked with SAP.",
-        "By the time I got to Nubank, I had a different question. How could other teams build and monitor their own automations?",
+        "By the time I got to Nubank, I had a different question. How could other teams build with AI without starting from scratch?",
       ],
       action: "What I automated",
       inspect: {

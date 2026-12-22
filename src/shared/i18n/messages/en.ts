@@ -2,7 +2,7 @@ import { type Messages } from "../types.ts";
 
 const en: Messages = {
   visit: {
-    title: "Lucas Capalbo, software engineer",
+    title: "Lucas Capalbo, Lead Software Engineer",
     preview: "Lucas Capalbo next to an old beige computer with a smile",
     contact: "Contact",
     projects: "View projects",
@@ -26,7 +26,7 @@ const en: Messages = {
     copied: "Copied",
   },
   manifest: {
-    description: "I’m Lucas Capalbo, a software engineer in São Paulo. Here’s my work at Nubank and the apps I built on my own, Ajudme and Couvert.",
+    description: "I’m Lucas Capalbo, a Lead Software Engineer in São Paulo. I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use, and the apps Ajudme and Couvert.",
   },
 };
 

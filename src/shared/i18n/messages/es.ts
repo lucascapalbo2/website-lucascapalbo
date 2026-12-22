@@ -2,7 +2,7 @@ import { type Messages } from "../types.ts";
 
 const es: Messages = {
   visit: {
-    title: "Lucas Capalbo, ingeniero de software",
+    title: "Lucas Capalbo, Lead Software Engineer",
     preview: "Lucas Capalbo junto a un ordenador beige antiguo que sonríe",
     contact: "Contacto",
     projects: "Ver proyectos",
@@ -26,7 +26,7 @@ const es: Messages = {
     copied: "Copiado",
   },
   manifest: {
-    description: "Soy Lucas Capalbo, ingeniero de software en São Paulo. Conoce mi trabajo en Nubank y las aplicaciones que creé por mi cuenta: Ajudme y Couvert.",
+    description: "Soy Lucas Capalbo, Lead Software Engineer en São Paulo. Creé AI Enablement, la plataforma que gobierna y facilita el uso de IA en Nubank, y las aplicaciones Ajudme y Couvert.",
   },
 };
 
