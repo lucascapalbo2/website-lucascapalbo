@@ -12,6 +12,8 @@ const en: Messages = {
     spin: "Drag to rotate",
     serves: "Who uses it",
     parts: "How it works",
+    served: "Who it was for",
+    done: "What I did",
     linkedin: "LinkedIn",
     store: "View on the App Store",
     newTab: " (opens in a new tab)",

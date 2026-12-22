@@ -12,6 +12,8 @@ export type Messages = {
     spin: string;
     serves: string;
     parts: string;
+    served: string;
+    done: string;
     linkedin: string;
     store: string;
     newTab: string;

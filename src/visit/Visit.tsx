@@ -27,9 +27,9 @@ function ObjectView({ id, label, show }: { id: string; label?: string; show: Sho
         aria-hidden={!label}
       >
         <picture>
-          {id === "top" && show === "loading" && (
+          {id === "top" && show !== "still" && (
             // The computer sleeps until the 3D wakes it up.
-            <source media="(prefers-reduced-motion: no-preference)" srcSet="/objects/top-off.webp" />
+            <source media="screen and (prefers-reduced-motion: no-preference)" srcSet="/objects/top-off.webp" />
           )}
           <img
             alt=""
@@ -171,9 +171,9 @@ function Chapter({
             </button>
           </div>
           <p className="does">{copy.inspect.does}</p>
-          <h4>{t("visit.serves")}</h4>
+          <h4>{t(piece.id === "antes" ? "visit.served" : "visit.serves")}</h4>
           <p>{copy.inspect.serves}</p>
-          <h4>{t("visit.parts")}</h4>
+          <h4>{t(piece.id === "antes" ? "visit.done" : "visit.parts")}</h4>
           <ol>
             {copy.inspect.parts.map((part) => (
               <li key={part}>{part}</li>

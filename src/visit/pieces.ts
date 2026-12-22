@@ -33,13 +33,13 @@ export const door = {
 
 export const closing = {
   pt: {
-    title: "Essa ninguém fez ainda.",
+    title: "Me escreve.",
     opening:
-      "Pode me escrever sobre trabalho ou pra indicar um restaurante. Dessa vez eu anoto o nome.",
+      "Pode ser sobre trabalho ou pra indicar um restaurante. Dessa vez eu anoto o nome.",
   },
   en: {
-    title: "Nobody’s built this one yet.",
-    opening: "Write to me about work, or just to recommend a restaurant. This time I’ll write the name down.",
+    title: "Write to me.",
+    opening: "It can be about work, or just to recommend a restaurant. This time I’ll remember the name.",
   },
 } as const;
 
@@ -48,11 +48,11 @@ export const pieces: Piece[] = [
     id: "nubank",
     label: { pt: "Nubank", en: "Nubank" },
     pt: {
-      title: "Alguém já fez essa integração?",
+      title: "IA sem começar do zero.",
       opening:
-        "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Queria que um time pudesse aproveitar o que outro já tinha feito.",
+        "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Com ela, um time aproveita o que outro já fez.",
       body: [
-        "Por isso, quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
+        "Quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
         "Entrei no Nubank em 2021 pra trabalhar com RPA e só depois fui pra IA. Hoje sou Lead Software Engineer e referência técnica pra cerca de 40 engenheiros.",
       ],
       action: "Por dentro do AI Enablement",
@@ -68,9 +68,9 @@ export const pieces: Piece[] = [
       },
     },
     en: {
-      title: "Has anyone built this integration yet?",
+      title: "AI without starting from scratch.",
       opening:
-        "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. I wanted teams to be able to build on each other’s work.",
+        "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. With it, teams can build on each other’s work.",
       body: [
         "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
         "I joined Nubank in 2021 to work on RPA and only later moved to AI. Today I’m a Lead Software Engineer and the technical go-to for about 40 engineers.",
@@ -181,7 +181,7 @@ export const pieces: Piece[] = [
     id: "antes",
     label: { pt: "Antes", en: "Before" },
     pt: {
-      title: "Comecei pelos relatórios.",
+      title: "Passei anos fazendo robôs.",
       opening:
         "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi lá que comecei a trabalhar com RPA, automatizando o que vinha antes do relatório.",
       body: [
@@ -202,7 +202,7 @@ export const pieces: Piece[] = [
       },
     },
     en: {
-      title: "I started with reports.",
+      title: "I spent years building bots.",
       opening:
         "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I got into RPA, automating the work that went into a report.",
       body: [

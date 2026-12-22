@@ -12,6 +12,8 @@ const pt: Messages = {
     spin: "Arraste para girar",
     serves: "Quem usa",
     parts: "Como funciona",
+    served: "Pra quem",
+    done: "O que eu fiz",
     linkedin: "LinkedIn",
     store: "Ver na App Store",
     newTab: " (abre em nova aba)",
