@@ -79,10 +79,53 @@ export function strand() {
     return out.lerpVectors(dense[i - 1], dense[i], (distance - from) / span);
   }
 
+  /** Seen from its resting line, how far each ring is off it and how fast it moves, x and y in turn. */
+  const [off, pace] = [new Float32Array(rings * 2), new Float32Array(rings * 2)];
+  let ringing = false;
+
   let total = 1;
   return {
     group,
     head,
+    /** A string held at both ends. Returns true while it rings. */
+    swing(dt: number) {
+      if (!ringing) return false;
+      let most = 0;
+      for (let n = Math.max(1, Math.round(dt * 360)); n > 0; n--) {
+        for (let k = 2; k < rings * 2 - 2; k++) pace[k] = (pace[k] + (off[k - 2] + off[k + 2] - 2 * off[k]) * 0.8) * 0.985;
+        most = 0;
+        for (let k = 2; k < rings * 2 - 2; k++) {
+          off[k] += pace[k];
+          most = Math.max(most, Math.abs(off[k]), Math.abs(pace[k]));
+        }
+      }
+      ringing = most > 0.05;
+      if (!ringing) for (const each of [off, pace]) each.fill(0);
+      return true;
+    },
+    /** Plucks it where the way from `a` to `b` crosses it, if it does. */
+    pluck(a: Vector3, b: Vector3, strength: number) {
+      const [dx, dy] = [b.x - a.x, b.y - a.y];
+      const side = ({ x, y }: Vector3) => dx * (y - a.y) - dy * (x - a.x);
+      for (let i = 1; i < rings; i++) {
+        const [from, to] = [line[i - 1], line[i]];
+        if (side(from) * side(to) > 0) continue;
+        const [ex, ey] = [to.x - from.x, to.y - from.y];
+        const across = ex * dy - ey * dx;
+        const met = across ? ((a.x - from.x) * ey - (a.y - from.y) * ex) / across : -1;
+        if (met < 0 || met > 1) continue;
+        // Only the push across the cable counts. Along it, the pointer just slides.
+        const long = Math.hypot(ex, ey) || 1;
+        const push = ((dy * ex - dx * ey) / (long * Math.hypot(dx, dy))) * strength;
+        for (let k = 1; k < rings - 1; k++) {
+          const near = Math.exp(-(((k - i) / 6) ** 2)) * push;
+          pace[k * 2] -= (ey / long) * near;
+          pace[k * 2 + 1] += (ex / long) * near;
+        }
+        return (ringing = true);
+      }
+      return false;
+    },
     trace(points: Vector3[]) {
       const curve = new CatmullRomCurve3(points, false, "centripetal");
       dense.forEach((point, i) => {
@@ -102,7 +145,11 @@ export function strand() {
     grow(grown: number, radius: number, scale: number) {
       const reach = total * grown;
       const end = Math.max(1, reach - tail * scale);
-      for (let i = 0; i < rings; i++) at((i / (rings - 1)) * end, line[i]);
+      for (let i = 0; i < rings; i++) {
+        at((i / (rings - 1)) * end, line[i]);
+        line[i].x += off[i * 2];
+        line[i].y += off[i * 2 + 1];
+      }
       cable.set(line, radius);
       at(reach, tip);
       direction.subVectors(line[rings - 1], tip).normalize();

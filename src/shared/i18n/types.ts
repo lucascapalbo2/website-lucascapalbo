@@ -9,7 +9,10 @@ export type Messages = {
     back: string;
     work: string;
     location: string;
-    spin: string;
+    now: string;
+    write: string;
+    draft: string;
+    play: string;
     serves: string;
     parts: string;
     served: string;
@@ -17,8 +20,11 @@ export type Messages = {
     linkedin: string;
     store: string;
     newTab: string;
+    language: string;
+    close: string;
     objects: Record<"top" | "nubank" | "ajudme" | "couvert" | "antes", string>;
     copy: string;
+    copyDraft: string;
     copied: string;
   };
   manifest: {

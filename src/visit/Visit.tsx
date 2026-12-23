@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
-import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, MoveHorizontal, Plus, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Check, Copy, PenLine, Plus, Pointer, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { addresses } from "./address";
 import { contact } from "./contact";
@@ -14,7 +14,7 @@ type Place = { id: string; ratio: number };
 
 type Show = "loading" | "live" | "still";
 
-function ObjectView({ id, label, show }: { id: string; label?: string; show: Show }) {
+function ObjectView({ id, label, show, children }: { id: string; label?: string; show: Show; children?: ReactNode }) {
   const { t } = useTranslation();
   return (
     <div className="art">
@@ -42,11 +42,15 @@ function ObjectView({ id, label, show }: { id: string; label?: string; show: Sho
             onError={(event) => (event.currentTarget.hidden = true)}
           />
         </picture>
-        <span className="hint">
-          <MoveHorizontal size={17} />
-          {t("visit.spin")}
-        </span>
       </div>
+      {label && (
+        <button className="hint" hidden={show !== "live"}>
+          <Pointer size={17} />
+          {t("visit.play")}
+          <span className="sr-only">: {label}</span>
+        </button>
+      )}
+      {children}
     </div>
   );
 }
@@ -164,7 +168,7 @@ function Chapter({
             <h3 id={`${piece.id}-detail`}>{piece.label[locale]}</h3>
             <button
               className="press round"
-              aria-label={t("common.close")}
+              aria-label={t("visit.close")}
               onClick={(event) => toggle(false, event.detail > 0)}
             >
               <X size={22} />
@@ -188,18 +192,22 @@ function Chapter({
 function Closing({
   locale,
   show,
+  onWrite,
   onJump,
 }: {
   locale: Locale;
   show: Show;
+  onWrite: (text: string, writing: boolean) => void;
   onJump: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { t } = useTranslation();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"mail" | "draft">();
+  const [draft, setDraft] = useState("");
+  const mail = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 2000);
+    const timer = setTimeout(() => setCopied(undefined), 2000);
     return () => clearTimeout(timer);
   }, [copied]);
 
@@ -210,23 +218,66 @@ function Closing({
           <h2 id="contato-title">{closing[locale].title}</h2>
           <p>{closing[locale].opening}</p>
         </div>
-        <ObjectView id="contato" show={show} />
+        <ObjectView id="contato" show={show}>
+          <span className="hint" aria-hidden>
+            <PenLine size={17} />
+            {t("visit.write")}
+          </span>
+          {/* What is written here shows on the computer and goes into the email. The page itself sends nothing. */}
+          <textarea
+            className="draft"
+            aria-label={t("visit.draft")}
+            value={draft}
+            maxLength={1200}
+            autoComplete="off"
+            spellCheck={false}
+            enterKeyHint="send"
+            onChange={(event) => {
+              setDraft(event.target.value);
+              onWrite(event.target.value, true);
+            }}
+            onFocus={() => onWrite(draft, true)}
+            onBlur={() => onWrite(draft, false)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") event.currentTarget.blur();
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              if (draft.trim() && !event.repeat) mail.current!.click();
+            }}
+          />
+        </ObjectView>
       </div>
       <div className="wrap">
         <div className="reach">
-          <a className="press mail" data-socket href={`mailto:${contact.email}`}>
+          <a
+            className="press mail"
+            data-socket
+            ref={mail}
+            href={`mailto:${contact.email}${draft.trim() && `?body=${encodeURIComponent(draft.replace(/\n/g, "\r\n"))}`}`}
+          >
             {contact.email}
           </a>
         </div>
         <div className="edge">
           <div className="social">
-            <button
-              className="press"
-              onClick={() => void navigator.clipboard.writeText(contact.email).then(() => setCopied(true))}
-            >
-              {copied ? <Check size={17} /> : <Copy size={17} />}
-              <span aria-live="polite">{t(copied ? "visit.copied" : "visit.copy")}</span>
-            </button>
+            {(["mail", "draft"] as const).map(
+              (what) =>
+                // Whoever has no email app can still take their words with them.
+                (what === "mail" || draft.trim()) && (
+                  <button
+                    key={what}
+                    className="press"
+                    onClick={() =>
+                      void navigator.clipboard.writeText(what === "mail" ? contact.email : draft).then(() => setCopied(what))
+                    }
+                  >
+                    {copied === what ? <Check size={17} /> : <Copy size={17} />}
+                    <span aria-live="polite">
+                      {t(copied === what ? "visit.copied" : what === "mail" ? "visit.copy" : "visit.copyDraft")}
+                    </span>
+                  </button>
+                ),
+            )}
             <a className="press" href={contact.linkedin} target="_blank" rel="noopener noreferrer">
               {t("visit.linkedin")}
               <span className="sr-only">{t("visit.newTab")}</span>
@@ -245,6 +296,34 @@ function Closing({
   );
 }
 
+const clocks: Record<Locale, Intl.DateTimeFormatOptions> = {
+  pt: { hour: "2-digit", minute: "2-digit" },
+  en: { hour: "numeric", minute: "2-digit" },
+};
+
+/** Where he is and, once the page is awake, what time it is there. */
+function Here({ locale }: { locale: Locale }) {
+  const { t } = useTranslation();
+  const [now, setNow] = useState<Date>();
+  useEffect(() => {
+    let timer = 0;
+    const tick = () => {
+      clearTimeout(timer);
+      setNow(new Date());
+      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000));
+    };
+    tick();
+    // A phone that was asleep comes back with an old time.
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  const time = now?.toLocaleTimeString(locale === "pt" ? "pt-BR" : "en-US", { ...clocks[locale], timeZone: "America/Sao_Paulo" });
+  return <span className="location">{time ? t("visit.now", { time }) : t("visit.location")}</span>;
+}
+
 /** The next Tab starts from where the page went, not from the link that was pressed. */
 function land(sheet: Element) {
   const heading = document.getElementById(sheet.getAttribute("aria-labelledby")!)!;
@@ -261,6 +340,7 @@ export function Visit() {
   const sheets = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage>(undefined);
   const settle = useRef(() => {});
+  const draft = useRef<[text: string, writing: boolean]>(["", false]);
   const inspect = (id: string | null) => stage.current?.open(id);
 
   useEffect(() => {
@@ -304,6 +384,7 @@ export function Visit() {
 
   useEffect(() => {
     stage.current?.speak(locale);
+    stage.current?.write(...draft.current);
   }, [locale, show]);
 
   useLayoutEffect(() => {
@@ -421,6 +502,11 @@ export function Visit() {
     land(target);
   }
 
+  function write(text: string, writing: boolean) {
+    draft.current = [text, writing];
+    stage.current?.write(text, writing);
+  }
+
   function changeLanguage(next: Locale) {
     void i18n.changeLanguage(next).then(() => settle.current());
   }
@@ -452,7 +538,7 @@ export function Visit() {
             ))}
           </nav>
           <div className="bar-end">
-            <div className="lang" role="group" aria-label={t("common.preferences.language")}>
+            <div className="lang" role="group" aria-label={t("visit.language")}>
               {(["pt", "en"] as const).map((lang) => (
                 <button
                   key={lang}
@@ -486,7 +572,9 @@ export function Visit() {
                     <span key={word}>{word} </span>
                   ))}
                 </h1>
-                <p>{door[locale]}</p>
+                <p>
+                  {door[locale]} <span className="play">{door.play[locale]}</span>
+                </p>
                 <div className="social">
                   <a className="press" href={`mailto:${contact.email}`}>
                     {contact.email}
@@ -507,7 +595,7 @@ export function Visit() {
                   </span>
                   {t("visit.projects")}
                 </a>
-                <span className="location">{t("visit.location")}</span>
+                <Here locale={locale} />
               </div>
             </div>
           </section>
@@ -515,7 +603,7 @@ export function Visit() {
             <Chapter key={piece.id} piece={piece} locale={locale} show={show} onInspect={inspect} />
           ))}
         </main>
-        <Closing locale={locale} show={show} onJump={jump} />
+        <Closing locale={locale} show={show} onWrite={write} onJump={jump} />
       </div>
     </>
   );

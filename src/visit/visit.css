@@ -260,6 +260,7 @@ h1,
   height: calc(100lvh + 220px);
 }
 .art {
+  position: relative;
   width: min(112%, 74svh);
   justify-self: center;
   aspect-ratio: 1;
@@ -298,14 +299,34 @@ h1,
 .still .art:has(img[hidden]) {
   display: none;
 }
+/* The mouse and the finger go straight to the object. The button is there for the keyboard. */
 .hint {
   position: absolute;
   inset: auto 0 0;
+  margin-inline: auto;
+  width: fit-content;
   color: var(--color-muted);
   font-size: 0.82rem;
   font-weight: 550;
   opacity: 0;
   pointer-events: none;
+}
+
+/* A real field over the last computer. It is never seen: its words and its caret are on the screen of the computer. */
+.draft {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  opacity: 0;
+  pointer-events: none;
+  /* Any smaller and an iPhone zooms in on it. */
+  font-size: 1rem;
+}
+.staged .draft {
+  display: block;
 }
 
 .edge {
@@ -329,6 +350,7 @@ h1,
 }
 .location {
   justify-self: start;
+  font-variant-numeric: tabular-nums;
   font-weight: 500;
   letter-spacing: -0.02em;
 }
@@ -565,7 +587,7 @@ dialog::backdrop {
   .actions a:hover::after {
     transform: scaleX(1);
   }
-  .model[data-live]:hover:not(:active) .hint {
+  .model[data-live]:hover:not(:active) + .hint {
     opacity: 1;
   }
   .lang button:hover {
@@ -585,11 +607,23 @@ dialog::backdrop {
 }
 /* A finger cannot hover, so the first project says it until an object has been turned. */
 @media (hover: none) {
-  .door + .chapter .model[data-live]:not(:active) .hint {
+  .door + .chapter .model[data-live]:not(:active) + .hint {
     opacity: 1;
   }
 }
-.turned .model[data-live]:not(:active) .hint {
+/* The last computer is not a project: its hint stays until someone writes. */
+.turned main .model[data-live]:not(:active) + .hint:not(:focus-visible) {
+  opacity: 0;
+}
+.art .hint:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .closing .model[data-live]:not(:active) + .hint {
+    opacity: 1;
+  }
+}
+.closing .model[data-live] + .hint:has(~ .draft:focus) {
   opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -728,9 +762,20 @@ dialog::backdrop {
 .still {
   --moves: 0;
 }
+.still .play {
+  display: none;
+}
+@media (scripting: none) {
+  .play {
+    display: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   :root {
     --moves: 0;
+  }
+  .play {
+    display: none;
   }
 }
 @media (min-width: 64rem) and (min-height: 38rem) {
@@ -765,6 +810,30 @@ dialog::backdrop {
   }
   .chapter:nth-child(even) dialog::backdrop {
     background: linear-gradient(to left, color-mix(in srgb, var(--stock) 95%, transparent) 46%, transparent 60%);
+  }
+}
+/* Under the first computer lies the surname, so its button stands beside it. */
+@media (min-width: 821px) {
+  .stand .hint {
+    inset: 54% 84% auto auto;
+    width: max-content;
+    margin: 0;
+  }
+}
+/* A phone held sideways: the words come first, and the bar already leads to every project. */
+@media (min-width: 821px) and (max-height: 30rem) {
+  .stand .intro {
+    grid-template-rows: calc(var(--name) * 0.9) auto 1fr;
+  }
+  .stand .intro p {
+    font-size: 1rem;
+    max-width: 25em;
+  }
+  .stand .social {
+    margin-top: 0.2rem;
+  }
+  .foot {
+    display: none;
   }
 }
 @media (max-width: 63.99rem) {
@@ -815,7 +884,7 @@ dialog::backdrop {
     padding-block: 2rem 1rem;
   }
   .stand {
-    --name: min(27vw, 19svh);
+    --name: min(27vw, 14.4svh);
     height: auto;
     min-height: calc(100svh - var(--bar));
     grid-template: 1fr repeat(3, auto) / 1fr;
@@ -837,7 +906,6 @@ dialog::backdrop {
     width: min(88%, var(--name) * 2.65);
     margin-bottom: calc(var(--name) * 0.72);
     /* Not `translate`: that would lift the still image in front of the name. */
-    position: relative;
     left: 4%;
   }
   .stand .intro p {
@@ -959,6 +1027,7 @@ dialog::backdrop {
   }
   .bar,
   .stage,
+  .play,
   .actions button,
   .foot .press,
   .edge > .press,

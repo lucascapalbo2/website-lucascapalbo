@@ -86,6 +86,17 @@ The owner asked for a page that is far more animated and in 3D. This replaces th
 - **No motion, or no WebGL.** The same page with a still image of each object, and no held chapters.
 - **An address per language.** `/` and `/en/` are both written as finished HTML at build time, so the words arrive before any script.
 
+## Revision, 2026-12-22: his voice, and things to play with
+
+The owner asked for texts that say more about him, and for more to discover without explaining it. The first line is now about the person and invites the reader to play with everything, so everything has to answer.
+
+- **He is an enthusiast, not a founder.** The first line says he loves technology, code and AI. No text says he forgets things. Ajudme is there to show RAG, and Couvert a complete, published app with real users.
+- **A drag turns an object, a tap uses it.** The cabinet opens a drawer and finds its twin, the notepad turns a page, the cloche serves another dish and the printer prints one more final version. A tap in the middle of a story finishes it.
+- **The computer can be written on.** On the last sheet the words show on its screen, plug the last cable in and go into the body of the visitor's own email. On the first sheet they are only for fun.
+- **The cable is a string.** It rings when the pointer crosses it.
+- **It lives in São Paulo.** The first sheet shows the time there, and late at night the computer is sleepy.
+- **Still no game.** No score, no collection, no hint that something was found. With reduced motion or without WebGL none of this is there, and nothing is missing.
+
 ## Risks / Trade-offs
 
 - [The sheet stack still reads as a generic scrollytelling template] → Each sheet's object has to be specific to that work, and the first screen has to fail if the name is swapped. Check the first screen against the forbidden signatures before calling the visit done.

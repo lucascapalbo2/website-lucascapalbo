@@ -1,12 +1,20 @@
-import { Vector3 } from "three";
 import type { Actor } from "./actor";
+import type { cables } from "./cables";
 import type { Computer } from "./computer";
 import { clamp } from "./kit";
+import type { Spot } from "./prop";
 
 const circle = Math.PI * 2;
-const up = new Vector3(0, 1, 0);
 /** An object's radius in slot widths, so its surface stays under the finger that turns it. */
 const radius = 0.23;
+/** Seconds. How long what was typed on the first sheet stays on the screen. */
+export const kept = 2.6;
+
+/** Where on an object an event happened. */
+const spot = ({ box }: Actor, { clientX, clientY }: MouseEvent): Spot => ({
+  x: ((clientX - box.left) / box.width) * 2 - 1,
+  y: 1 - ((clientY - box.top) / box.height) * 2,
+});
 
 /** What the visitor does with a mouse, a finger or a keyboard. Times are in seconds, on the stage's clock. */
 export function hands(
@@ -14,6 +22,9 @@ export function hands(
   actors: Actor[],
   pc: Computer,
   mail: HTMLElement,
+  pen: HTMLTextAreaElement,
+  pluck: ReturnType<typeof cables>["pluck"],
+  reboot: () => void,
   clock: () => number,
   notice: () => void,
   signal: AbortSignal,
@@ -25,7 +36,11 @@ export function hands(
     here: false,
     scrolled: -9,
     typed: -9,
-    tapped: -9,
+    /** When a letter last landed on the first computer. Keys that write nothing do not count. */
+    wrote: -9,
+    /** Enter was pressed after typing something on the first sheet. */
+    cheered: -9,
+    words: "",
     held: undefined as Actor | undefined,
     /** The visitor is reaching for the contact button. A finger cannot show that, so touch always counts. */
     reaching: !matchMedia("(hover: hover)").matches,
@@ -46,14 +61,14 @@ export function hands(
 
   on(window, "pointermove", (event) => {
     if (event.pointerType !== "mouse") return;
+    if (state.here && !state.held) pluck(state.x, state.y, event.clientX, event.clientY);
     state.here = true;
     state.x = event.clientX;
     state.y = event.clientY;
     pc.mouse((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1, event.buttons === 1);
     for (const actor of actors) {
       if (!actor.holder.visible || state.held === actor) continue;
-      const x = ((event.clientX - actor.box.left) / actor.box.width) * 2 - 1;
-      const y = 1 - ((event.clientY - actor.box.top) / actor.box.height) * 2;
+      const { x, y } = spot(actor, event);
       // Only the object under the pointer answers it. Everything else stays still for whoever is reading.
       const near = Math.abs(x) < 1 && Math.abs(y) < 1;
       actor.hover.target = near ? 1 : 0;
@@ -71,7 +86,11 @@ export function hands(
   });
   for (const type of ["pointerdown", "pointerup"] as const)
     on(window, type, (event) => {
-      if (event.pointerType !== "mouse") return;
+      if (event.pointerType !== "mouse") {
+        const { clientX: x, clientY: y } = event;
+        if (type === "pointerdown" && pluck(x - 14, y - 14, x + 14, y + 14)) notice();
+        return;
+      }
       pc.mouse((event.clientX / innerWidth) * 2 - 1, (event.clientY / innerHeight) * 2 - 1, type === "pointerdown");
       notice();
     });
@@ -81,6 +100,38 @@ export function hands(
       state.typed = clock();
       notice();
     });
+
+  const [door, last] = [actors[0], actors[actors.length - 1]];
+  door.use = reboot;
+  last.use = () => pen.focus({ preventScroll: true });
+  // Letters land on the computer that is in view. On the last sheet they go into a real field, which knows about accents.
+  addEventListener(
+    "keydown",
+    (event) => {
+      const on = document.activeElement;
+      if (event.metaKey || event.ctrlKey || event.altKey || on?.matches("input, textarea") || document.querySelector("dialog[open]")) return;
+      const letter = event.key.length === 1;
+      const inView = ({ box }: Actor) => box.bottom > 0 && box.top < innerHeight * 0.8;
+      if (inView(last) && !inView(door)) {
+        if ((letter && event.key !== " ") || event.key === "Dead") last.use!();
+        return;
+      }
+      if (!inView(door)) return;
+      if (clock() - state.wrote > kept) state.words = "";
+      const idle = !on?.matches("a, button");
+      if (letter && (event.key !== " " || (state.words && idle))) state.words += event.key;
+      else if (event.key === "Backspace") state.words = state.words.slice(0, -1);
+      else if (event.key === "Enter" && idle && state.words) {
+        state.words = "";
+        state.cheered = clock();
+      } else return;
+      // While someone is writing, the space bar is a letter and not a way down the page.
+      if (event.key === " ") event.preventDefault();
+      state.wrote = clock();
+      notice();
+    },
+    { signal },
+  );
 
   if (!state.reaching)
     for (const [type, value] of [["pointerenter", true], ["pointerleave", false], ["focus", true], ["blur", false]] as const)
@@ -123,12 +174,29 @@ export function hands(
       actor.yaw.target = Math.round((actor.yaw.value + actor.yaw.velocity * 0.22) / circle) * circle;
       notice();
     });
-    on(actor.slot, "click", () => {
-      if (moved) return;
-      state.tapped = clock();
-      actor.knock(up, 2.6);
+    const tap = (at?: Spot) => {
+      root.classList.add("turned");
+      actor.tap(at);
       notice();
+    };
+    on(actor.slot, "click", (event) => {
+      if (!moved) tap(spot(actor, event));
     });
+    // The same tap from the keyboard, on the button under the object.
+    const button = actor.slot.nextElementSibling as HTMLElement | null;
+    if (button) on(button, "click", () => tap());
   }
-  return state;
+  return Object.assign(state, {
+    /** A phone's keyboard does not say which key was pressed, so the toy one goes by the letter that arrived. */
+    strike(letter: string) {
+      const key = letter.normalize("NFD")[0]?.toUpperCase() ?? "";
+      const code = key === " " ? "Space" : /[A-Z]/.test(key) ? `Key${key}` : /\d/.test(key) ? `Digit${key}` : "";
+      if (clock() - state.typed < 0.15 || !pc.keyboard.press(code, true)) return;
+      state.typed = clock();
+      setTimeout(() => {
+        pc.keyboard.press(code, false);
+        notice();
+      }, 90);
+    },
+  });
 }

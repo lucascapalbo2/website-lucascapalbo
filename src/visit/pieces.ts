@@ -27,19 +27,21 @@ export type Piece = {
 
 export const door = {
   name: "Lucas Capalbo",
-  pt: "No Nubank, criei a plataforma que governa e facilita o uso de IA. Também fiz o Couvert, um guia dos restaurantes de São Paulo.",
-  en: "I created the platform that governs AI at Nubank and makes it easier to use. I also made Couvert, a guide to São Paulo’s restaurants.",
+  pt: "Sou entusiasta de tecnologia, amante de código e vivo explorando IA, dentro e fora do Nubank. Minha história tá aqui embaixo.",
+  en: "I’m a tech enthusiast who loves code and never stops exploring AI, at Nubank and on my own time. My story is right below.",
+  /** Only where the objects can move. A still page would be promising something it does not have. */
+  play: { pt: "Vai descendo, pode mexer em tudo.", en: "Scroll down, and play with anything you find." },
 } as const;
 
 export const closing = {
   pt: {
     title: "Me escreve.",
     opening:
-      "Pode ser sobre trabalho ou pra indicar um restaurante. Dessa vez eu anoto o nome.",
+      "Pode ser sobre trabalho, IA, código ou um restaurante que eu preciso conhecer.",
   },
   en: {
     title: "Write to me.",
-    opening: "It can be about work, or just to recommend a restaurant. This time I’ll remember the name.",
+    opening: "About work, AI, code, or a restaurant I need to try.",
   },
 } as const;
 
@@ -50,7 +52,7 @@ export const pieces: Piece[] = [
     pt: {
       title: "IA sem começar do zero.",
       opening:
-        "Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank. Com ela, um time aproveita o que outro já fez.",
+        "No Nubank, criei o AI Enablement, a plataforma que governa e facilita o uso de IA. O que um time inventa, outro aproveita.",
       body: [
         "Quando alguém cria uma skill, a plataforma procura outras parecidas. Já temos mais de mil plugins e skills no catálogo.",
         "Entrei no Nubank em 2021 pra trabalhar com RPA e só depois fui pra IA. Hoje sou Lead Software Engineer.",
@@ -70,7 +72,7 @@ export const pieces: Piece[] = [
     en: {
       title: "AI without starting from scratch.",
       opening:
-        "I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use. With it, teams can build on each other’s work.",
+        "At Nubank I created AI Enablement, the platform that governs AI across the bank and makes it easier to use. What one team invents, another can reuse.",
       body: [
         "When someone creates a skill, the platform looks for similar ones in the catalog. There are now over a thousand plugins and skills to choose from.",
         "I joined Nubank in 2021 to work on RPA and only later moved to AI. Today I’m a Lead Software Engineer.",
@@ -92,42 +94,42 @@ export const pieces: Piece[] = [
     id: "ajudme",
     label: { pt: "Ajudme", en: "Ajudme" },
     pt: {
-      title: "Eu sei que anotei isso.",
+      title: "Minhas notas respondem.",
       opening:
-        "Fiz o Ajudme porque quase sempre lembro do assunto de uma nota. Das palavras que usei, nem tanto.",
+        "Fiz o Ajudme pra montar um RAG do meu jeito. É um app de notas com um chat que busca pelo sentido e responde com o que eu escrevi.",
       body: [
-        "Se eu anotar “reservar uma mesa pra sexta”, quero poder perguntar “que jantar eu marquei?”. O chat do Ajudme procura pelo sentido e responde com o que eu escrevi.",
-        "Também dá pra conversar sobre uma nota só.",
+        "Se a nota diz “reservar uma mesa pra sexta”, dá pra perguntar “que jantar eu marquei?”. O chat encontra, mesmo sem nenhuma palavra em comum.",
+        "Escrevi a API por trás disso. Ela transforma cada nota em vetor, faz uma busca híbrida, por sentido e por palavra, e monta o contexto que vai pro modelo.",
       ],
       action: "Ver como o chat funciona",
       inspect: {
-        does: "No Ajudme, organizo as notas com tags e calendário e posso importar as que estavam em outro app. Quando não sei onde anotei, pergunto no chat.",
+        does: "O Ajudme organiza as notas com tags e calendário e importa as que estavam em outro app. No chat, dá pra perguntar sobre as notas ou conversar com uma só.",
         serves:
           "Fiz pra mim e pra quem tem muito mais disposição pra anotar do que pra organizar pastas.",
         parts: [
           "Fiz o app em React Native e a API em Flask, com as notas guardadas no Azure Cosmos DB.",
           "Cada nota salva vira um vetor. Quando pergunto, a API compara os vetores e dá um peso extra pras palavras iguais.",
-          "As notas mais próximas, no máximo cinco, viram o contexto da resposta.",
+          "As notas mais próximas, no máximo cinco, viram o contexto da resposta. Se a resposta não estiver nelas, o chat é instruído a dizer que não achou, em vez de inventar.",
         ],
       },
     },
     en: {
-      title: "I know I wrote that down.",
+      title: "My notes talk back.",
       opening:
-        "I built Ajudme because I can usually remember what a note was about. The exact words I used are another story.",
+        "I built Ajudme to make a RAG system my own way. It’s a notes app with a chat that searches by meaning and answers from what I’ve written.",
       body: [
-        "If I write “book a table for Friday,” I want to be able to ask “What dinner did I plan?” Ajudme’s chat searches by meaning and answers with what I wrote.",
-        "I can also chat about a single note.",
+        "If a note says “book a table for Friday,” I can ask “Do I have any dinner plans?” and the chat finds it, even though the two don’t share a single word.",
+        "I wrote the API behind it. It turns each note into an embedding, runs a hybrid search, by meaning and by keyword, and builds the context the model gets.",
       ],
       action: "How the chat works",
       inspect: {
-        does: "In Ajudme I organize notes with tags and a calendar, and I can import the ones I kept in another app. When I don’t know where I wrote something, I ask the chat.",
+        does: "Ajudme organizes notes with tags and a calendar, and it can import the ones you have in another app. You can ask the chat about your notes or talk to just one.",
         serves:
           "I made it for myself and anyone else who would rather take notes than sort them into folders.",
         parts: [
           "I built the app in React Native and the API in Flask, with notes stored in Azure Cosmos DB.",
           "Every saved note becomes a vector. When I ask something, the API compares vectors and gives matching words extra weight.",
-          "The closest notes, five at most, become the context for the reply.",
+          "The closest notes, five at most, become the context for the reply. If the answer isn’t there, the chat is told to say so and not make one up.",
         ],
       },
     },
@@ -137,12 +139,12 @@ export const pieces: Piece[] = [
     label: { pt: "Couvert", en: "Couvert" },
     store: "https://apps.apple.com/br/app/couvert/id6744262946",
     pt: {
-      title: "Qual era o nome daquele lugar?",
+      title: "Onde a gente come hoje?",
       opening:
-        "É só um amigo pedir uma indicação que eu esqueço todos os lugares onde já comi. Fiz o Couvert por isso, e ele virou um guia de São Paulo inteiro.",
+        "Fiz o Couvert pra essa hora. É um app completo, com mapa, chat e diário, publicado na App Store e com gente usando de verdade.",
       body: [
-        "São cerca de 2 mil restaurantes e bares, com 17 premiações e os favoritos de mais de 250 chefs e especialistas. Conto a ocasião e o bairro, e o chat indica onde ir e explica por quê.",
-        "Publiquei meu primeiro site com quase 12 anos. O Couvert veio 14 anos depois, feito em noites e fins de semana, e foi meu primeiro app na App Store.",
+        "São cerca de 2 mil restaurantes e bares de São Paulo, com 17 premiações e os favoritos de mais de 250 chefs e especialistas. Você conta a ocasião e o bairro, e o chat indica onde ir e explica por quê.",
+        "Publiquei meu primeiro site com quase 12 anos: um de filmes, em HTML e CSS. O Couvert veio 14 anos depois, feito de noite e nos fins de semana, e foi meu primeiro app na App Store.",
       ],
       action: "Por dentro do Couvert",
       inspect: {
@@ -151,31 +153,31 @@ export const pieces: Piece[] = [
           "Quem gosta de sair pra comer e não quer escolher pela média de avaliações de desconhecidos.",
         parts: [
           "O guia tem mapa, busca, prêmios de cada ano e listas de chefs que dá pra seguir.",
-          "O chat considera o pedido, meu gosto, os prêmios e a distância. Ele aprende o que eu conto, e posso apagar o que ele sabe.",
+          "O chat considera o pedido, o seu gosto, os prêmios e a distância. Ele aprende o que você conta, e dá pra apagar o que ele sabe.",
           "No diário, cada visita tem sua própria nota. As listas podem ser feitas a várias mãos.",
-          "Vejo por onde meus amigos andaram e chamo o grupo pra sair.",
+          "Dá pra ver por onde os amigos andaram e chamar o grupo pra sair.",
           "O app é em React Native, com widgets e atalhos da Siri no iPhone. A API é em FastAPI, na Azure.",
         ],
       },
     },
     en: {
-      title: "What was that place called?",
+      title: "Where are we eating tonight?",
       opening:
-        "I made Couvert for the moment a friend asks where to eat and I forget every place I’ve ever been. It grew into a guide to all of São Paulo.",
+        "I made Couvert for that very moment. It’s a full app, with a map, a chat and a journal, live on the App Store and used by real people.",
       body: [
-        "It covers about 2,000 restaurants and bars, with 17 awards and the favorites of over 250 chefs and food experts. I give the chat an occasion and a neighborhood, and it suggests where to go and says why.",
-        "I published my first website when I was almost 12. Couvert came 14 years later, built on nights and weekends, and was my first app on the App Store.",
+        "It covers about 2,000 restaurants and bars in São Paulo, follows 17 awards and gathers the favorites of over 250 chefs and food experts. Give the chat an occasion and a neighborhood, and it suggests where to go and says why.",
+        "I published my first website when I was almost 12, a movie site in plain HTML and CSS. Couvert came 14 years later, built on nights and weekends, and was my first app on the App Store.",
       ],
       action: "Inside Couvert",
       inspect: {
-        does: "Couvert helps before, during and after the meal: it suggests where to go, gets friends together and keeps what everyone thought.",
+        does: "Couvert helps before, during and after the meal: it suggests where to go, gets friends together and keeps track of what everyone thought.",
         serves:
           "People who love eating out and don’t want to choose by the average rating from a roomful of strangers.",
         parts: [
           "The guide has a map, search, each year’s awards and chefs’ lists you can follow.",
-          "The chat weighs the request, my taste, awards and distance. It learns from what I tell it, and I can erase what it knows.",
+          "The chat weighs the request, your taste, awards and distance. It learns from what you tell it, and you can erase what it knows.",
           "In the journal, every visit gets its own rating. Friends can edit a list together.",
-          "I see where my friends have been and invite the group out.",
+          "You can see where friends have been and invite the group out.",
           "The app is in React Native, with widgets and Siri shortcuts on iPhone. The API is in FastAPI, on Azure.",
         ],
       },
@@ -189,8 +191,8 @@ export const pieces: Piece[] = [
       opening:
         "Enquanto cursava Sistemas de Informação na USP, estagiei na Oxiteno e depois fui pra Nestlé. Foi lá que comecei a trabalhar com RPA, automatizando o que vinha antes do relatório.",
       body: [
-        "Em 2021, levei isso pro Nubank. Lá fiz com RPA a portabilidade de investimentos (STVM), que leva ativos de uma corretora pra outra sem o cliente precisar vender nada. Conectada direto ao app, ela já atendeu milhões de pessoas.",
-        "Também fundei a plataforma de automação do banco, reconhecida pela UiPath em 2023. Os projetos de RPA já economizaram mais de um milhão de horas.",
+        "Em 2021, levei isso pro Nubank e automatizei com RPA a portabilidade de investimentos (STVM), que passa ativos de uma corretora pra outra sem o cliente precisar vender nada. Conectada direto ao app, ela já atendeu milhões de pessoas.",
+        "Também criei a plataforma de automação do banco, reconhecida pela UiPath em 2023. Os projetos de RPA já economizaram mais de um milhão de horas.",
       ],
       action: "Ver o que eu automatizava",
       inspect: {
@@ -210,8 +212,8 @@ export const pieces: Piece[] = [
       opening:
         "While studying information systems at USP, I interned at Oxiteno and then joined Nestlé. That’s where I got into RPA, automating the work that went into a report.",
       body: [
-        "In 2021 I took that to Nubank. There I used RPA to build investment transfers (STVM), which move assets from one brokerage to another without the customer having to sell anything. Connected directly to the app, they have served millions of people.",
-        "I also founded the bank’s automation platform, recognized by UiPath in 2023. The RPA projects have saved more than a million hours.",
+        "In 2021 I took that to Nubank, where I used RPA to build the investment transfer feature (STVM). It moves assets from one brokerage to another without the customer having to sell anything. Connected directly to the app, it has served millions of people.",
+        "I also created the bank’s automation platform, recognized by UiPath in 2023. The RPA projects have saved more than a million hours.",
       ],
       action: "What I automated",
       inspect: {

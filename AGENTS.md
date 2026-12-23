@@ -38,6 +38,8 @@ React 19, TypeScript strict, Vite 8, Tailwind CSS v4, three.js, i18next, lucide-
 | `src/visit/stage/prop.ts` | What every object receives and returns |
 | `src/visit/stage/{computer,catalog,notebook,table,printer,floppy}.ts` | One file per object |
 | `src/visit/stage/{cables,route,thread,tube}.ts` | The cable |
+| `src/visit/stage/{face,mind,letters}.ts` | The computer: its face, its moods and what is written on it |
+| `src/visit/stage/hands.ts` | What the mouse, the finger and the keyboard do |
 | `src/visit/head.ts`, `src/visit/address.ts`, `src/visit/prerender.tsx` | Titles, link previews, addresses and the HTML of each language |
 | `src/shared/i18n/messages/` | Labels and image descriptions |
 | `public/objects/` | Still images of the objects |
@@ -50,12 +52,15 @@ React 19, TypeScript strict, Vite 8, Tailwind CSS v4, three.js, i18next, lucide-
 
 - Text about the work goes in `pieces.ts`, in `pt` and `en`. Labels go through `t("visit.…")`, with the key in `types.ts`, `pt.ts`, `en.ts` and `es.ts`. The page offers no Spanish.
 - A title or opening never starts with a digit. `voice.ts` enforces it.
+- He comes across as someone who loves technology, code and AI. The text never says he forgets things and never sounds like a founder's pitch.
 - The email and LinkedIn are public. The phone number stays out of the repository.
 
 ## Things that must keep working
 
 - The name and the line under it are visible without scrolling, at every size.
 - Words stay legible and in front of everything that moves.
+- Every object does something of its own when tapped, again and again, and the button under it does the same from the keyboard. Nothing on the page explains it.
+- What is written on the last computer goes into the visitor's own email app. The page stores and sends nothing.
 - The page is complete without JavaScript, without WebGL and with reduced motion. The still images stand in for the 3D, and nothing travels.
 - Nothing makes the page scroll sideways.
 - The bar stays in place, and `#nubank`, `#ajudme`, `#couvert` and `#antes` open the right sheet.

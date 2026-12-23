@@ -24,7 +24,7 @@ import {
 } from "three";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { bake, beat, box, clamp, floor, hue, mix, paint, place, sight, Spring, texture, tint } from "./kit";
-import type { Cue, Locale, Prop } from "./prop";
+import type { Cue, Locale, Prop, Spot } from "./prop";
 import { Tube } from "./tube";
 
 const green = { deep: 0x123f33, cloth: 0x2b7259, leaf: 0x4f9f83, mint: 0xa9dcc4 };
@@ -47,22 +47,61 @@ const aim = rest.x - 0.25;
 const scale = 1.05;
 const dots = 1024 / 4.3;
 
-const notes: Record<Locale, [written: string[], meant: string][]> = {
+type Note = [written: string[], meant: string];
+
+/** Three pages, top to bottom. The third note always takes two lines: the glass and the highlighter count on it. */
+const notes: Record<Locale, Note[][]> = {
   pt: [
-    [["renovar o passaporte"], "viagem"],
-    [["ligar pro dentista"], "saúde"],
-    [["reservar uma mesa", "pra sexta"], "jantar"],
-    [["trocar o pneu"], "carro"],
-    [["comprar pão e leite"], "mercado"],
+    [
+      [["renovar o passaporte"], "viagem"],
+      [["ligar pro dentista"], "saúde"],
+      [["reservar uma mesa", "pra sexta"], "jantar"],
+      [["trocar o pneu"], "carro"],
+      [["comprar pão e leite"], "mercado"],
+    ],
+    [
+      [["testar o modelo novo"], "IA"],
+      [["só mais um commit"], "madrugada"],
+      [["ligar pra casa", "no domingo"], "saudade"],
+      [["ler os termos de uso"], "nunca"],
+      [["começar na segunda"], "otimismo"],
+    ],
+    [
+      [["ideia pra um app"], "mais um"],
+      [["atualizar o site"], "este aqui"],
+      [["arrumar um bug", "rapidinho"], "três horas"],
+      [["backup das fotos"], "lembranças"],
+      [["dormir cedo"], "amanhã"],
+    ],
   ],
   en: [
-    [["renew my passport"], "travel"],
-    [["call the dentist"], "health"],
-    [["book a table", "for Friday"], "dinner"],
-    [["change the tire"], "car"],
-    [["buy bread and milk"], "groceries"],
+    [
+      [["renew my passport"], "travel"],
+      [["call the dentist"], "health"],
+      [["book a table", "for Friday"], "dinner"],
+      [["change the tire"], "car"],
+      [["buy bread and milk"], "groceries"],
+    ],
+    [
+      [["try the new model"], "AI"],
+      [["just one more commit"], "2 a.m."],
+      [["call home", "on Sunday"], "family"],
+      [["read the terms of use"], "never"],
+      [["start on Monday"], "optimism"],
+    ],
+    [
+      [["idea for an app"], "one more"],
+      [["update the site"], "this one"],
+      [["fix that bug", "real quick"], "three hours"],
+      [["back up the photos"], "memories"],
+      [["go to bed early"], "tomorrow"],
+    ],
   ],
 };
+/** How many lines above the resting glass each note is. */
+const above = [4, 2, 0, -3, -5];
+/** The meanings of the three pages are drawn side by side, this far from the middle. */
+const columns = [-1.6, 0, 1.6];
 
 type Pair = [number, number];
 type Three = [number, number, number];
@@ -128,6 +167,8 @@ uniform vec3 tone;
 uniform float ruled;
 uniform vec4 strokes[2];
 uniform float mark;
+/** How much of the highlighter there is to see. The back of a page only has what soaked through. */
+float felt = 1.;
 
 float below(float edge, float value, float soft) { return clamp((edge - value) / soft + .5, 0., 1.); }
 
@@ -154,8 +195,8 @@ vec3 sheet(vec2 at) {
     float y = at.y - s.z + .007 * sin(at.x * 5.) + .004 * sin(at.x * 17.);
     float x = at.x - y * .3;
     float body = below(min(s.y, s.x + mark - s.w), x, fine.x) * below(-s.x, -x, fine.x) * below(.1, abs(y), fine.y);
-    float felt = .82 + .5 * (texture2D(weave, vec2(at.x * .05 + s.z, y * 1.6)).g - .5) + .14 * smoothstep(.07, .095, abs(y)) + .16 * smoothstep(.06, .0, x - s.x);
-    color *= mix(vec3(1.), vec3(1., .3, .06), step(s.w + .001, mark) * body * felt);
+    float grain = .82 + .5 * (texture2D(weave, vec2(at.x * .05 + s.z, y * 1.6)).g - .5) + .14 * smoothstep(.07, .095, abs(y)) + .16 * smoothstep(.06, .0, x - s.x);
+    color *= mix(vec3(1.), vec3(1., .3, .06), step(s.w + .001, mark) * body * grain * felt);
   }
   return color;
 }`;
@@ -179,6 +220,7 @@ function paper(ink: Ink) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${page}\nuniform vec3 pick;\nuniform vec3 back;\nuniform vec3 shade;`)
       .replace("#include <map_fragment>", `${punched}
+        if (behind) felt = .22;
         diffuseColor.rgb = mix(sheet(at), tone, written(at, behind ? back : pick, 0.));
         // A magnifier keeps the light from most of its shadow and gathers it in the middle.
         float d = length(at - shade.xy);
@@ -237,7 +279,7 @@ function cloth(weave: Texture, trim?: Ink) {
           if (behind) slope.x = -slope.x;
           smoothed = max(smoothed, brass);
         #endif`)
-      .replace("#include <clearcoat_normal_fragment_begin>", /* glsl */ `
+      .replace("#include <clearcoat_normal_fragment_begin>", /* glsl */ `#include <clearcoat_normal_fragment_begin>
         #ifdef TRIM
           normal = rise(mix(normal, nonPerturbedNormal, max(smoothed, yarn)), slope);
           metalnessFactor = brass;
@@ -305,7 +347,7 @@ function glass(ink: Ink) {
       .replace("#include <common>", `#include <common>${shared}`)
       .replace("#include <project_vertex>", "#include <project_vertex>\ndisc = position.xy;\nline = mvPosition.xyz * mat3(modelViewMatrix);");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${page}${shared}\nuniform mat4 pose;\nuniform float sense;\nuniform float sharp;\nuniform float glint;\nuniform mat3 normalMatrix;`)
+      .replace("#include <common>", `#include <common>\n${page}${shared}\nuniform mat4 pose;\nuniform float sense;\nuniform float sharp;\nuniform float column;\nuniform float glint;\nuniform mat3 normalMatrix;`)
       .replace(
         "#include <map_fragment>",
         /* glsl */ `float r = length(disc) / ${bore};
@@ -327,7 +369,7 @@ function glass(ink: Ink) {
         for (int i = 2; i >= 0; i--) {
           at = under + away * (1. + .06 * r * r + (.2 + .05 * float(1 - i)) * pow(r, 8.));
           float focus = smoothstep(.56, .4, abs(at.y - under.y)) * (1. - blur);
-          seen[i] = mix(sheet(at), tone, focus * written(at - word, vec3(0., 1., 0.), blur * 3.))[i];
+          seen[i] = mix(sheet(at), tone, focus * written(at - word + vec2(column, 0.), vec3(0., 1., 0.), blur * 3.))[i];
         }
         diffuseColor.rgb = seen * mix(vec3(1.), vec3(.42, .5, .47), smoothstep(.8, 1., r));
         vec2 rim = vec2(2.1, 2.15) - abs(at + vec2(0., .15));
@@ -360,15 +402,14 @@ function wipe(ctx: CanvasRenderingContext2D) {
   ctx.globalCompositeOperation = "lighter";
 }
 
-/** The notes in red, what they mean in green, the print on the cover's label in blue. Returns how long the two lines of the key note are. */
-function write(ctx: CanvasRenderingContext2D, locale: Locale) {
-  wipe(ctx);
+/** One page of notes, in one colour channel. Returns how long the two lines of the key note are. */
+function write(ctx: CanvasRenderingContext2D, color: string, page: Note[]) {
   const widths: number[] = [];
   const hand = (0.355 * dots) / 72;
   let y = (top - first) * dots;
-  for (const [written, meant] of notes[locale]) {
-    ctx.fillStyle = "#f00";
-    ctx.textAlign = "left";
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  for (const [written] of page) {
     ctx.beginPath();
     ctx.arc((indent + 2.02) * dots, y - 0.09 * dots, 0.034 * dots, 0, 7);
     ctx.fill();
@@ -380,17 +421,24 @@ function write(ctx: CanvasRenderingContext2D, locale: Locale) {
       if (written.length > 1) widths.push((ctx.measureText(line).width * hand) / dots);
       ctx.resetTransform();
     });
-    ctx.fillStyle = "#0f0";
-    ctx.textAlign = "center";
-    ctx.font = '500 90px "Fraunces Variable"';
-    const fit = Math.min(1, (0.86 * dots) / ctx.measureText(meant).width);
-    ctx.setTransform(fit, 0, 0, fit, 512, y);
+    y += (written.length + 1) * gap * dots;
+  }
+  return widths;
+}
+
+/** What the notes of a page mean, each at the height of its note. */
+function mean(ctx: CanvasRenderingContext2D, column: number, page: Note[]) {
+  let y = (top - first) * dots;
+  ctx.fillStyle = "#0f0";
+  ctx.textAlign = "center";
+  ctx.font = '500 90px "Fraunces Variable"';
+  for (const [written, meant] of page) {
+    const fit = Math.min(1, (0.95 * dots) / ctx.measureText(meant).width);
+    ctx.setTransform(fit, 0, 0, fit, 512 + column * dots, y);
     ctx.fillText(meant, 0, 0);
     ctx.resetTransform();
     y += (written.length + 1) * gap * dots;
   }
-  print(ctx);
-  return widths;
 }
 
 /** A pen that is pressed a little harder on its way down. */
@@ -438,7 +486,21 @@ function print(ctx: CanvasRenderingContext2D) {
   }
 }
 
-/** Pages nobody reads: a shopping list and a chart, a cup, and on the last back the computer from the first screen. */
+/** The computer from the first screen, on the back of every page. */
+function portrait(ctx: CanvasRenderingContext2D) {
+  const draw = pen(ctx, "#00f");
+  ctx.lineWidth = 0.04;
+  ctx.beginPath();
+  ctx.roundRect(-0.95, -0.75, 1.9, 1.75, 0.2);
+  ctx.roundRect(-0.7, -0.2, 1.4, 0.98, 0.12);
+  ctx.roundRect(-1.15, -1.3, 2.3, 0.4, 0.1);
+  ctx.stroke();
+  for (const x of [-0.28, 0.28]) draw(0.07, [x, 0.52], [x, 0.3]);
+  draw(0.05, [-0.24, 0.1], [0, -0.06], [0.24, 0.1]);
+  draw(0.04, [0.3, -0.48], [0.7, -0.48]);
+}
+
+/** Pages nobody reads: a shopping list and a chart, and a cup. */
 function doodle(ctx: CanvasRenderingContext2D) {
   wipe(ctx);
   let draw = pen(ctx, "#f00");
@@ -459,17 +521,7 @@ function doodle(ctx: CanvasRenderingContext2D) {
   draw(0.034, [-1.2, -1.05], [-0.1, -1.22], [1.1, -1.05]);
   draw(0.034, ...wave(-1.45, 1.25, 0.9));
   draw(0.034, ...wave(-1.45, -1.65, 2.6));
-
-  draw = pen(ctx, "#00f");
-  ctx.lineWidth = 0.04;
-  ctx.beginPath();
-  ctx.roundRect(-0.95, -0.75, 1.9, 1.75, 0.2);
-  ctx.roundRect(-0.7, -0.2, 1.4, 0.98, 0.12);
-  ctx.roundRect(-1.15, -1.3, 2.3, 0.4, 0.1);
-  ctx.stroke();
-  for (const x of [-0.28, 0.28]) draw(0.07, [x, 0.52], [x, 0.3]);
-  draw(0.05, [-0.24, 0.1], [0, -0.06], [0.24, 0.1]);
-  draw(0.04, [0.3, -0.48], [0.7, -0.48]);
+  portrait(ctx);
 }
 
 const steps = 80;
@@ -637,6 +689,8 @@ const path = new CatmullRomCurve3(
     .concat(rest),
 );
 const stops = [0.38, 0.52, 0.66, 0.8];
+/** Where it goes while a page flies over. */
+const away = path.points[0];
 /** Towards the key light of the page. */
 const sun = [-0.55, 1.15, 1];
 
@@ -654,10 +708,11 @@ export function notebook(): Prop {
   pad.add(stand, block, index, front);
 
   const book = cloth(weave);
-  const marks = drawing(wipe);
+  // The first two pages and their backs, then the last page, all the meanings and the print on the cover.
+  const inks = [drawing(wipe), drawing(wipe)];
   const none = { value: new Vector3() };
   const still = { value: [new Vector4(), new Vector4()] };
-  const base: Ink = { shade: none, weave: { value: weave }, ink: { value: marks }, tone: { value: tint(hue.ink) }, ruled: { value: 1 }, strokes: still, mark: { value: 0 }, pick: none, back: none };
+  const base: Ink = { shade: none, weave: { value: weave }, ink: { value: inks[1] }, tone: { value: tint(hue.ink) }, ruled: { value: 1 }, strokes: still, mark: { value: 0 }, pick: none, back: none };
   const channel = (i: number) => ({ value: new Vector3().setComponent(i, 1) });
 
   const printed: Ink = { ...base, tone: { value: tint(green.deep) }, ruled: { value: 0 } };
@@ -679,12 +734,23 @@ export function notebook(): Prop {
   place(block, mergeGeometries(sheets), paper({ ...base, ruled: { value: 0 } }));
   const outlet = binding(block);
 
-  const mark = { value: 0 };
-  const strokes = { value: [new Vector4(), new Vector4()] };
-  const seen = { value: [new Vector4(), new Vector4()] };
   const shade = { value: new Vector3() };
-  const sheet = place(front, slab([4.2, 4.3, 0.014], [0, -0.15, 0], 0.16, 24), paper({ ...base, strokes, mark, shade, pick: channel(0) }));
-  const tab = place(front, flag(), paint(hue.tangerine, "matte"), 0, -0.13, -0.034);
+  const pages = [0, 1, 2].map((i) => {
+    const strokes = { value: [new Vector4(), new Vector4()] };
+    const mark = { value: 0 };
+    const ink = { value: inks[i >> 1] };
+    const z = i * -0.013;
+    const sheet = place(front, slab([4.2, 4.3, 0.012], [Math.sin(i * 4) * 0.012, Math.sin(i * 2.6) * 0.014 - 0.15, z], 0.16, 40), paper({ ...base, ink, strokes, mark, shade, pick: channel(i % 2), back: channel(2) }));
+    return {
+      sheet,
+      strokes,
+      mark,
+      /** The highlighter as the glass shows it. */
+      seen: [new Vector4(), new Vector4()],
+      bend: leaf(sheet, z, i ? 0.2 : 0.19, [0.42, 0.62], 0.07),
+    };
+  });
+  const tab = place(front, flag(), paint(hue.tangerine, "matte"), 0, -0.13, -0.047);
 
   const scribbles = { value: drawing(doodle) };
   const cover = place(stand, slab([4.42, 4.44, 0.09], [0, -0.15, 0.085], 0.24, 40), cloth(weave, printed));
@@ -692,8 +758,7 @@ export function notebook(): Prop {
     place(stand, slab([4.2, 4.3, 0.012], [0, -0.15, z], 0.16, 40), paper({ ...base, ink: scribbles, pick: channel(i), back: channel(2) })),
   );
   const leaves = [leaf(cover, 0.085, 0.105, [0.7, 0.5], 0.015), leaf(listed, 0.028, 0.164, [0.42, 0.62], 0.05), leaf(sketched, 0.014, 0.178, [0.42, 0.6], 0.05)];
-  const written = leaf(sheet, 0, 0, [1, 1], 0);
-  for (const mesh of [sheet, tab, cover, listed, sketched]) {
+  for (const mesh of [...pages.map(({ sheet }) => sheet), tab, cover, listed, sketched]) {
     mesh.name = "moves";
     mesh.frustumCulled = false;
   }
@@ -701,7 +766,10 @@ export function notebook(): Prop {
   const sense = { value: 0 };
   const sharp = { value: 0 };
   const glint = { value: -2 };
-  const { lens, socket } = magnifier({ ...base, tone: { value: tint(green.deep) }, strokes: seen, mark, sense, sharp, glint });
+  const column = { value: 0 };
+  const strokes = { value: pages[0].seen };
+  const mark = { value: 0 };
+  const { lens, socket } = magnifier({ ...base, tone: { value: tint(green.deep) }, strokes, mark, sense, sharp, glint, column });
   pad.add(lens);
 
   floor(rig, 5.6, pad.position.y + foot - 0.092, [
@@ -714,16 +782,45 @@ export function notebook(): Prop {
   const swing = new Spring(0, 0.5, 0.5);
   const plane = new Plane(new Vector3(0, Math.sin(lean), Math.cos(lean)));
 
+  /** Pages thrown over the wire, how many of them should be, and the page the glass knows about. */
+  const turns = [new Spring(0, 1), new Spring(0, 1)];
+  let goal = 0;
+  let shown = 0;
+  /** 1 while the lens is out of the way of a page. */
+  const aside = new Spring(0, 0.5);
+  /** The highlighter on the second and on the third page. On the first one it follows the scroll. */
+  const felts = [new Spring(0, 0.5), new Spring(0, 0.5)];
+  /** The note a finger asked for. */
+  let asked: Spot | undefined;
+  /** The pointer at the last tap. The lens stays with the note it found until the pointer leaves that spot. */
+  let parked: (Spot & { off: number }) | undefined;
+  const last = { q: 0, done: 0, open: 0, near: 0, x: 0, y: 0 };
+
+  /** Where in pad space the lens has to be for the pointer to look through its middle. */
+  function under(x: number, y: number): Spot {
+    plane.constant = -plane.normal.y * (rig.position.y + scale * pad.position.y) - scale * hover;
+    sight(group, x, y, plane, point);
+    point.sub(rig.position).divideScalar(scale);
+    return { x: point.x - pad.position.x, y: (point.y - pad.position.y) * Math.cos(lean) - point.z * Math.sin(lean) };
+  }
+
   function speak(locale: Locale) {
-    const ctx = (marks.image as HTMLCanvasElement).getContext("2d")!;
-    const [one, two] = write(ctx, locale).map((width) => indent + width + 0.07);
+    const [upper, lower] = inks.map((map) => (map.image as HTMLCanvasElement).getContext("2d")!);
+    wipe(upper);
+    wipe(lower);
     const [y1, y2] = [first - 4 * gap + 0.02, first - 5 * gap + 0.02];
     const start = indent - 0.07;
-    strokes.value[0].set(start, one, y1, 0);
-    seen.value[0].set(start, 2.05, y1, 0);
-    strokes.value[1].set(start, two, y2, 2.05 - start);
-    seen.value[1].copy(strokes.value[1]);
-    marks.needsUpdate = true;
+    pages.forEach(({ strokes, seen }, i) => {
+      const [one, two] = write(i < 2 ? upper : lower, i % 2 ? "#0f0" : "#f00", notes[locale][i]).map((width) => indent + width + 0.07);
+      mean(lower, columns[i], notes[locale][i]);
+      strokes.value[0].set(start, one, y1, 0);
+      seen[0].set(start, 2.05, y1, 0);
+      strokes.value[1].set(start, two, y2, 2.05 - start);
+      seen[1].copy(strokes.value[1]);
+    });
+    portrait(upper);
+    print(lower);
+    for (const map of inks) map.needsUpdate = true;
   }
   speak("pt");
 
@@ -732,56 +829,117 @@ export function notebook(): Prop {
     socket,
     outlet,
     speak,
-    update({ p, live, open, x, y, hover: near, rush, dt }: Cue) {
+    tap(at) {
+      if (last.open > 0.5) return false;
+      parked = { ...(at ?? { x: last.x, y: last.y }), off: Infinity };
+      // The first page comes first: a tap before its end only runs the story.
+      if (last.q < stops[3]) return true;
+      // A finger cannot hover. It sends the lens to a note, and turns the page through the glass.
+      if (at && last.near < 0.01) {
+        const spot = under(at.x, at.y);
+        const here = asked ?? rest;
+        const [note] = above.map((lines) => rest.y + lines * gap).sort((a, b) => Math.abs(a - spot.y) - Math.abs(b - spot.y));
+        const onPage = Math.max(Math.abs(spot.x), Math.abs(spot.y)) < 2.2;
+        if (onPage && (note !== here.y || Math.abs(spot.x - here.x) > 1)) {
+          asked = { x: clamp(spot.x, -1.7, rest.x), y: note };
+          return true;
+        }
+      }
+      asked = undefined;
+      goal = (goal + 1) % pages.length;
+      return true;
+    },
+    update({ p, done, live, open, x, y, hover: near, rush, dt }: Cue) {
       const awake = Math.max(live, open);
       const apart = clamp(open);
       const q = mix(p * clamp(awake), 1, apart);
       for (let i = 0; i < leaves.length; i++) leaves[i](ease(beat(q, i * 0.1, i * 0.1 + 0.22)));
-      written(0, 0.5 * ease(beat(q, 0.3, 0.5)));
+
+      // Scrolled back, the pages return before the covers close. Out of sight, everything starts over.
+      const told = beat(q, 0.45, stops[3]);
+      if (!told || (!done && last.done)) {
+        for (const spring of [...turns, ...felts, aside]) spring.jump(0);
+        goal = shown = 0;
+        asked = undefined;
+      }
+      Object.assign(last, { q, done, open, near, x, y });
+
+      // First the lens makes way, then the pages go over one after the other, then it comes back.
+      const clear = turns.every(({ value }, i) => (i < goal ? value > 0.62 : value < 0.16));
+      aside.target = clear ? 0 : 1;
+      aside.step(dt);
+      if (aside.value > 0.4) {
+        if (goal > 0 || turns[1].value < 0.7) turns[0].target = Math.min(goal, 1);
+        if (goal < 2 || turns[0].value > 0.4) turns[1].target = Math.max(goal - 1, 0);
+      }
+      if (aside.value > 0.6) shown = goal;
+      for (const turn of turns) turn.step(dt);
+      const over = [clamp(turns[0].value), clamp(Math.min(turns[0].value, turns[1].value)), 0].map((turn) => turn * told);
+      const curl = 0.5 * ease(beat(q, 0.3, 0.5));
+      pages.forEach(({ bend }, i) => bend(over[i], curl * (i ? over[i - 1] : 1) * (1 - over[i])));
+
+      pages[0].mark.value = beat(q, 0.8, 0.93);
+      felts.forEach((felt, i) => {
+        if (!over[i]) felt.jump(0);
+        else if (shown === i + 1 && aside.value < 0.15) felt.target = 1;
+        pages[i + 1].mark.value = felt.step(dt);
+      });
+      const found = shown ? beat(pages[shown].mark.value, 0.55, 0.97) : beat(q, 0.89, 0.96);
+      for (const { mark, strokes } of pages) mark.value *= strokes.value[1].w + strokes.value[1].y - strokes.value[1].x;
+      strokes.value = pages[shown].seen;
+      mark.value = pages[shown].mark.value;
+      column.value = columns[shown];
 
       let glide = 0;
-      let clear = q >= stops[3] ? 1 : 0;
+      let focus = q >= stops[3] ? 1 : 0;
       for (let i = 1; i < stops.length; i++) {
         glide += ease(beat(q, stops[i - 1], stops[i])) / (stops.length - 1);
-        clear = Math.max(clear, clamp(1.7 - Math.abs(q - stops[i]) * 24));
+        focus = Math.max(focus, clamp(1.7 - Math.abs(q - stops[i]) * 24));
       }
       path.getPoint(glide, point);
       const nap = (1 - awake) * (1 - beat(q, 0, stops[0]));
       point.x -= nap * 0.7;
       point.y -= nap * 0.45;
       point.z -= nap * 1.638;
-      lens.position.copy(point);
+      const gone = aside.value * told;
+      lens.position.copy(point).lerp(away, gone);
+
+      if (parked) {
+        const off = Math.hypot(x - parked.x, y - parked.y);
+        if (off > parked.off + 0.05) parked = undefined;
+        else parked.off = Math.min(off, parked.off);
+      }
       drift[0].target = drift[1].target = 0;
-      const watched = near * glide * (1 - apart);
-      if (watched > 0.001) {
-        plane.constant = -plane.normal.y * (rig.position.y + scale * pad.position.y) - scale * hover;
-        sight(group, x, y, plane, point);
-        point.sub(rig.position).divideScalar(scale);
-        const py = (point.y - pad.position.y) * Math.cos(lean) - point.z * Math.sin(lean);
-        const px = point.x - pad.position.x;
-        const inside = clamp((2.7 - Math.abs(px)) * 2) * clamp((2.7 - Math.abs(py)) * 2) * watched;
-        drift[0].target = (clamp(px, -1.7, 1.9) - lens.position.x) * inside;
-        drift[1].target = (clamp(py, -1.95, 1.4) - lens.position.y) * inside;
+      const watched = (parked ? 0 : near) * glide * (1 - apart) * (1 - gone);
+      if (near > 0.5) asked = undefined;
+      if (asked) {
+        drift[0].target = (asked.x - lens.position.x) * told * (1 - apart);
+        drift[1].target = (asked.y - lens.position.y) * told * (1 - apart);
+      } else if (watched > 0.001) {
+        const spot = under(x, y);
+        const inside = clamp((2.7 - Math.abs(spot.x)) * 2) * clamp((2.7 - Math.abs(spot.y)) * 2) * watched;
+        drift[0].target = (clamp(spot.x, -1.7, 1.9) - lens.position.x) * inside;
+        drift[1].target = (clamp(spot.y, -1.95, 1.4) - lens.position.y) * inside;
       }
       swing.target = clamp(rush * 0.035, -0.14, 0.14) * clamp(live);
       lens.position.x += drift[0].step(dt);
       lens.position.y += drift[1].step(dt);
       // Its cable lifts the handle, more so as the lens moves, and the glass turns towards where it is going.
-      const vx = drift[0].velocity;
-      const vy = drift[1].velocity;
+      const vx = drift[0].velocity + aside.velocity * (away.x - rest.x);
+      const vy = drift[1].velocity + aside.velocity * (away.y - rest.y);
       const lift = 0.1 * glide * (1 - apart) + Math.min(0.2, Math.hypot(vx, vy) * 0.03);
       const roll = clamp((vx * 0.77 - vy * 0.64) * 0.02, -0.12, 0.12);
       lens.rotation.set(lift * 0.77 + roll * 0.64, roll * 0.77 - lift * 0.64, swing.step(dt));
       sense.value = beat(q, 0.39, 0.46);
-      sharp.value = mix(clear, 1, clamp(watched));
-      glint.value = mix(-1.5, 1.5, clamp(live));
+      sharp.value = mix(focus, 1, clamp(watched)) * (1 - beat(gone, 0.02, 0.4));
+      glint.value = mix(-1.5, 1.5, clamp(live) * (1 - gone));
       const e = pad.matrixWorld.elements;
       const [across, along, off] = [0, 4, 8].map((i) => e[i] * sun[0] + e[i + 1] * sun[1] + e[i + 2] * sun[2]);
       const high = lens.position.z / Math.max(0.01, off);
       shade.value.set(lens.position.x - across * high, lens.position.y - along * high, 0.2 * clamp(2 - lens.position.z / hover) * (1 - apart));
 
-      mark.value = beat(q, 0.8, 0.93) * (strokes.value[1].w + strokes.value[1].y - strokes.value[1].x);
-      const pop = beat(q, 0.89, 0.96);
+      // The flag goes in while the pages move, and comes out again for the note that was found.
+      const pop = found * (1 - beat(gone, 0, 0.4));
       tab.position.x = -1.68 - 0.35 * (1 + 2.7 * (pop - 1) ** 3 + 1.7 * (pop - 1) ** 2);
       tab.visible = pop > 0;
 
@@ -790,11 +948,13 @@ export function notebook(): Prop {
       block.position.z = step;
       index.position.z = 2 * step - 0.03;
       front.position.z = 3 * step;
+      // Pages already turned stay behind with the covers.
+      pages.forEach(({ sheet }, i) => (sheet.position.z = -3 * step * over[i]));
       lens.position.z += 3.6 * step;
       rig.scale.setScalar(mix(scale, 0.8, apart));
       rig.rotation.y = -0.45 * apart;
       rig.position.set(mix(-0.1, 0.78, apart), mix(-0.06, 0.1, apart), -1.6 * apart);
-      return !drift[0].resting || !drift[1].resting || !swing.resting;
+      return [...drift, swing, aside, ...turns, ...felts].some((spring) => !spring.resting);
     },
   };
 }

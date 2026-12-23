@@ -42,6 +42,8 @@ const lip = 0.88;
 const pitch = 0.16;
 const lines = 28;
 const full = lip + lines * pitch;
+/** The sheet grows up to here. By then its torn end is out of sight behind the machine, and the print runs on over it. */
+const longest = 8.9;
 const platen = { y: 1.34, z: -0.08, r: 0.27 };
 const pins = 8;
 const holes = (2 * Math.PI * platen.r) / pins;
@@ -57,21 +59,39 @@ const steel = paint(hue.steel, "metal");
 const cream = paint(hue.porcelain);
 const sheets = paint(0xf6f6f4, "paper");
 
+/** The report comes with three names. Each tap strikes out the last one and adds another, and then the days of the week go by on their own. */
 const names: Record<Locale, string[]> = {
-  pt: ["relatorio_final.xls", "relatorio_final_v2.xls", "relatorio_final_AGORA_VAI.xls"],
-  en: ["report_final.xls", "report_final_v2.xls", "report_final_FOR_REAL.xls"],
+  pt: [
+    ...["", "_v2", "_AGORA_VAI", "_ESSE_SIM", "_ESSE_SIM_2", "_corrigido", "_igual_v2", "_PODE_IR"].map((take) => `relatorio_final${take}.xls`),
+    ...["segunda", "terca", "quarta", "quinta", "sexta"].map((day) => `relatorio_${day}.xls`),
+  ],
+  en: [
+    ...["", "_v2", "_FOR_REAL", "_THIS_ONE", "_THIS_ONE_2", "_fixed", "_same_as_v2", "_GO"].map((take) => `report_final${take}.xls`),
+    ...["monday", "tuesday", "wednesday", "thursday", "friday"].map((day) => `report_${day}.xls`),
+  ],
 };
+/** The line each name starts on: always on a white band, and never across a fold. */
+const starts = [4, 6, 8, 28, 30, 32, 36, 38, 44, 46, 48, 52, 54];
+/** Taps until a version stands, and its place in the list. Nobody strikes that one out. */
+const tries = 5;
+const agreed = tries + 2;
+/** Every tap after that prints a week. It takes two whole forms, so from this line on the same ink comes round again. */
+const week = { from: 40, lines: 16 };
+const down = (line: number) => lip + line * pitch;
+/** The last line there is to print after so many taps. */
+const stop = (taps: number) => (taps > tries ? week.from + (taps - tries) * week.lines : taps ? starts[taps + 2] + 2 : lines);
 
-/** Dots across and down the printed part of the sheet: three forms, 2.8 units wide. */
-const [across, down] = [228, 312];
-const row = (distance: number) => Math.round(((distance - form) / (form * 3)) * down);
+/** Dots across the printed part of the sheet, which is 2.8 units wide, and dots per unit down it. */
+const [across, dense] = [228, 81.25];
+const rows = Math.ceil((down(stop(tries + 1)) - form) * dense);
+const row = (distance: number) => Math.round((distance - form) * dense);
 
 type Dots = [x: number, y: number][];
 
-/** Red holds black ink, green tangerine, blue the chart; the shader mixes them onto the paper. */
+/** Red holds black ink, green tangerine, blue the chart and the lines that strike names out; the shader mixes them onto the paper. */
 function report(ctx: CanvasRenderingContext2D, locale: Locale) {
   const { width, height } = ctx.canvas;
-  const [w, h] = [width / across, height / down];
+  const [w, h] = [width / across, height / rows];
   ctx.globalCompositeOperation = "source-over";
   ctx.fillStyle = "#000";
   ctx.fillRect(0, 0, width, height);
@@ -102,12 +122,12 @@ function report(ctx: CanvasRenderingContext2D, locale: Locale) {
       x += Math.round(pen.measureText(letter).width) + (letter === "." ? 1 : 0);
     }
     const { data } = pen.getImageData(0, 0, across, 22);
-    const top = row(1.52 + n * 0.32) - 3;
+    const top = row(down(starts[n])) - 3;
     const dots: Dots = [];
     for (let i = 0; i < across * 22; i++) if (data[i * 4 + 3] > 118) dots.push([i % across, top + Math.floor(i / across)]);
-    stamp(n < 2 ? "#cc0000" : "#ff0000", dots);
-    if (n < 2) stamp("#ff0000", dash(1, top + 11, x + 1));
-    else for (const y of [21, 25]) stamp("#00ff00", dash(2, top + y, x - 2, 2));
+    stamp("#ff0000", dots);
+    if (n < agreed) stamp("#0000ff", dash(1, top + 11, x + 1));
+    if (n === 2 || n === agreed) for (const y of [21, 25]) stamp("#00ff00", dash(2, top + y, x - 2, 2));
   });
 
   [0.34, 0.5, 0.42, 0.63, 0.55, 0.78, 0.7, 1].forEach((level, bar) => {
@@ -168,26 +188,30 @@ function weave(rows: number, cols: number) {
 
 /** Bands, folds, holes and ink all follow from two numbers: how far a point is from the centre line and from the torn edge. */
 function stationery() {
-  const print = texture(1024, 1024, () => {});
+  const print = texture(1024, Math.round(rows * 3.28), () => {});
   print.colorSpace = NoColorSpace;
   const uniforms = {
     ink: { value: print },
-    /** Length of paper in front of the platen. */
+    /** Length of paper in front of the platen, and how much more has gone past its end. */
     reach: { value: 0 },
+    slip: { value: 0 },
     /** The line being printed, how far across the head is, and which way it runs. */
     pass: { value: new Vector3() },
+    /** Names above `x` are struck out, the one that ends there only as far across as `y`. */
+    slash: { value: new Vector2() },
     /** Around `x` the bars of the chart grow by the share `y`. */
     tug: { value: new Vector2() },
     shades: { value: [0x7fb2ee, hue.ink, hue.tangerine, 0x2f5fb8].map((color) => new Color(color)) },
   };
-  const paper = new MeshPhysicalMaterial({ color: 0xf3f5f8, roughness: 0.96, envMapIntensity: 0.92, side: DoubleSide, alphaTest: 0.5, alphaToCoverage: true });
+  // The stage sends the textures it finds on a material to the graphics card ahead of time.
+  const paper = Object.assign(new MeshPhysicalMaterial({ color: 0xf3f5f8, roughness: 0.96, envMapIntensity: 0.92, side: DoubleSide, alphaTest: 0.5, alphaToCoverage: true }), { print });
   paper.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nuniform float reach;\nvarying vec2 spot;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\nspot = vec2(position.x - ${middle}, reach * uv.x + uv.y);`);
+      .replace("#include <common>", "#include <common>\nuniform float reach;\nuniform float slip;\nvarying vec2 spot;")
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nspot = vec2(position.x - ${middle}, slip + reach * uv.x + uv.y);`);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D ink;\nuniform float reach;\nuniform vec3 pass;\nuniform vec2 tug;\nuniform vec3 shades[4];\nvarying vec2 spot;")
+      .replace("#include <common>", "#include <common>\nuniform sampler2D ink;\nuniform float reach;\nuniform float slip;\nuniform vec3 pass;\nuniform vec2 slash;\nuniform vec2 tug;\nuniform vec3 shades[4];\nvarying vec2 spot;")
       .replace(
         "#include <map_fragment>",
         `float side = abs(spot.x);
@@ -199,14 +223,20 @@ function stationery() {
         float cuts = step(.35, fract(spot.x / .045)) * smoothstep(.006 + soft, .006 - soft, abs(fold));
         cuts = max(cuts, step(.35, fract(spot.y / .045)) * smoothstep(.012, .004, abs(side - 1.4)));
         diffuseColor.rgb *= 1. - .3 * cuts + .05 * sign(fold) * exp(-abs(fold) * 18.);
-        float left = reach - spot.y;
+        float left = reach + slip - spot.y;
         diffuseColor.rgb *= 1. - .4 * exp(-abs(left - .55) * 9.);
 
         float bar = floor((spot.x + 1.4) / .351) * .351 - 1.22 - tug.x;
         float grown = spot.y > 2.6 && spot.y < 3.64 ? 1. + tug.y * exp(-bar * bar * 5.) : 1.;
-        vec3 dots = page * texture2D(ink, vec2(spot.x / 2.8 + .5, 1. - (3.64 - (3.64 - spot.y) / grown - ${form}) / ${form * 3})).rgb;
+        vec2 at = vec2(spot.x / 2.8 + .5, 1. - (3.64 - (3.64 - spot.y) / grown - ${form}) / ${rows / dense});
+        float weeks = floor(max(0., spot.y - ${down(week.from)}) / ${week.lines * pitch});
+        vec3 dots = page * textureGrad(ink, at + vec2(0., weeks * ${(week.lines * pitch * dense) / rows}), dFdx(at), dFdy(at)).rgb;
         float line = floor((spot.y - ${lip}) / ${pitch});
         dots *= line < pass.x ? 1. : line > pass.x ? 0. : step(0., (pass.y - spot.x) * pass.z);
+        if (spot.y < 2.6 || spot.y > ${full}) {
+          float struck = spot.y < slash.x - .3 ? 1. : spot.y < slash.x ? step(spot.x, slash.y) : 0.;
+          dots = vec3(max(dots.r * (1. - .2 * struck), dots.b * struck), dots.g, 0.);
+        }
         if (!gl_FrontFacing) dots *= .1;
         diffuseColor.rgb = mix(diffuseColor.rgb, shades[3], dots.b);
         diffuseColor.rgb = mix(diffuseColor.rgb, shades[1], dots.r * .96);
@@ -227,8 +257,8 @@ function stationery() {
   };
 }
 
-/** What bends the sheet: how much of it is out, scroll speed, the pointer, and a pile that has sunk. */
-type Air = { reach: number; whip: number; sway: number; twist: number; dent: number; x: number; y: number; sunk: number };
+/** What bends the sheet: how much of it has come out, scroll speed, the pointer, and a pile that has sunk. */
+type Air = { fed: number; whip: number; sway: number; twist: number; dent: number; x: number; y: number; sunk: number };
 
 /** Continuous paper: off the pile, under the platen, up past the head and over in a curl. */
 function sheet(parent: Object3D) {
@@ -257,25 +287,30 @@ function sheet(parent: Object3D) {
   const [y, z] = [new Float32Array(cols + 1), new Float32Array(cols + 1)];
   return {
     pass: uniforms.pass.value,
+    slash: uniforms.slash.value,
     tug: uniforms.tug.value,
     write,
     set(air: Air) {
-      uniforms.reach.value = air.reach;
-      const curl = mix(0.35, 3.8, beat(air.reach, 0.4, full) ** 1.2) * (1 + 0.7 * air.whip);
+      const reach = Math.min(air.fed, longest);
+      uniforms.reach.value = reach;
+      uniforms.slip.value = air.fed - reach;
+      const curl = mix(0.35, 3.8, beat(reach, 0.4, full) ** 1.2) * (1 + 0.7 * air.whip);
+      // A sheet that goes on growing no longer curls up at its end: it bends over at the top and falls down the back.
+      const over = easeInOut(beat(reach, full, full + 0.9));
       let k = 0;
       let s = 0;
       for (let i = 0; i <= behind + ahead; i++) {
         const out = i > behind;
-        const next = out ? air.reach * share(i) : 0;
+        const next = out ? reach * share(i) : 0;
         const at = (s + next) / 2;
-        const end = air.reach - at;
         // Each form keeps a little of the zigzag it had in the pile.
-        const fold = Math.sin((Math.PI * end) / form);
-        const lean = 0.13 * beat(at, 0, 0.9) - 0.08 * beat(at, 0.4, 1) * (fold / Math.hypot(fold, 0.12)) + (air.sway + air.whip) * (at / full) ** 1.6;
-        const roll = curl * Math.exp(-((end / 0.86) ** 1.5));
+        const fold = Math.sin((Math.PI * (air.fed - at)) / form);
+        const lean = 0.13 * beat(at, 0, 0.9) - 0.08 * beat(at, 0.4, 1) * (fold / Math.hypot(fold, 0.12)) + (air.sway + air.whip) * beat(at, 0, full) ** 1.6;
+        const end = Math.exp(-(((reach - at) / 0.86) ** 1.5));
+        const roll = mix(curl * end, 2.6 * easeInOut(beat(at, 3.5, 5.2)) + 0.35 * end, over);
         const free = beat(next, 0.5, 1.6);
-        const high = (next / full) ** 1.5;
-        const wave = 0.38 * air.whip * free * Math.cos((Math.PI * (air.reach - next)) / form);
+        const high = beat(next, 0, full) ** 1.5;
+        const wave = 0.38 * air.whip * free * Math.cos((Math.PI * (air.fed - next)) / form);
         for (let j = 0; j <= cols; j++) {
           const u = (j / cols) * 2 - 1;
           const angle = out ? lean + roll * (1 + 0.05 * u) : 0;
@@ -291,7 +326,8 @@ function sheet(parent: Object3D) {
           const push = wave + 0.09 * free * (u * u - 1) * (1 - high) + high * air.twist * u - free * air.dent * near;
           p[k++] = x;
           p[k++] = y[j] + Math.sin(angle) * push;
-          p[k++] = z[j] + Math.cos(angle) * push;
+          // Past the bend the sheet faces the other way, and there it has to give the same way as the front.
+          p[k++] = z[j] + Math.abs(Math.cos(angle)) * push;
         }
         s = next;
       }
@@ -452,13 +488,16 @@ function glaze(lid: Object3D) {
 
 const wells = [-0.4, 0, 0.4];
 
-/** Three buttons under three lamps: pause, feed and eject. Returns each lamp with the light it throws on the panel. */
+/** Three buttons under three lamps: pause, feed and eject. Returns the feed button, and each lamp with the light it throws on the panel. */
 function controls(lid: Object3D) {
+  const feed = new Group();
+  lid.add(feed);
+  const under = (x: number) => (x === wells[1] ? feed : lid);
   const panel = moulding(cut(0, 0, 1.36, 0.86, 0.14), wells.flatMap((x) => [cut(x, -0.14, 0.31, 0.27, 0.07), disc(x, 0.23, 0.068)]), 0.08, 0.02, 3, 8);
   onSlope(place(lid, panel, navy, berth), 0.84, 0, true);
   onSlope(box(lid, dark, [1.28, 0.02, 0.8], [berth, 0, 0], 0.005, 1), 0.84, 0.005);
-  for (const x of wells) onSlope(box(lid, cream, [0.27, 0.1, 0.23], [x + berth, 0, 0], 0.045, 3), 0.955, 0.03);
-  const glyph = (outline: Corner[], x: number, along: number) => onSlope(place(lid, moulding(outline, [], 0.016, 0.004, 1), navy, berth + x), 0.955 - along * Math.cos(tilt), 0.082, true);
+  for (const x of wells) onSlope(box(under(x), cream, [0.27, 0.1, 0.23], [x + berth, 0, 0], 0.045, 3), 0.955, 0.03);
+  const glyph = (outline: Corner[], x: number, along: number) => onSlope(place(under(x), moulding(outline, [], 0.016, 0.004, 1), navy, berth + x), 0.955 - along * Math.cos(tilt), 0.082, true);
   for (const side of [-1, 1]) glyph(cut(0, 0, 0.026, 0.09, 0.006), wells[0] + side * 0.026, 0);
   glyph([[-0.055, 0.03, 0.008], [0, -0.045, 0.008], [0.055, 0.03, 0.008]], wells[1], 0);
   glyph([[-0.055, -0.02, 0.008], [0.055, -0.02, 0.008], [0, 0.055, 0.008]], wells[2], 0);
@@ -467,7 +506,7 @@ function controls(lid: Object3D) {
   const fall = new RingGeometry(0.05, 0.16, 32, 5);
   const spread = Array.from({ length: fall.attributes.position.count }, (_, i) => Array<number>(3).fill((1 - Math.floor(i / 33) / 5) ** 2));
   fall.setAttribute("color", new Float32BufferAttribute(spread.flat(), 3));
-  return wells.map((x) => {
+  const lamps = wells.map((x) => {
     const lens = new MeshPhysicalMaterial({ roughness: 0.25, specularIntensity: 0.6 });
     const halo = new MeshBasicMaterial({ vertexColors: true, blending: AdditiveBlending, transparent: true, depthWrite: false });
     const dome = place(lid, new SphereGeometry(0.066, 24, 8, 0, Math.PI * 2, 0, quarter).rotateX(quarter).scale(1, 1, 0.6), lens, x + berth);
@@ -479,6 +518,7 @@ function controls(lid: Object3D) {
     }
     return { lens, halo };
   });
+  return { feed, lamps };
 }
 
 /** The platen with the pins that pull the paper, on one shaft with the knob. */
@@ -570,7 +610,7 @@ export function printer(): Prop & { disk: Group } {
   inside(body);
   cover(lid);
   glaze(lid);
-  const lamps = controls(lid);
+  const { feed, lamps } = controls(lid);
   rollers(roll);
   carriage(mech, head);
   const trail = ribbon(mech);
@@ -596,14 +636,25 @@ export function printer(): Prop & { disk: Group } {
   const breath = new Spring(0, 0.8, 0.45);
   const gust = new Spring(0, 0.9, 0.35);
   const whip = new Spring(0, 0.6, 0.32);
-  const springs = [wake, pop, breath, gust, whip];
+  /** The feed button goes down with a tap. */
+  const press = new Spring(0, 0.3, 0.6);
+  /** How many versions have been struck out by hand, and how far the paper has come forward to show the last line. */
+  const slash = new Spring(0, 0.34);
+  const show = new Spring(0, 0.24);
+  const springs = [wake, pop, breath, gust, whip, press, slash, show];
   const facing = new Plane(new Vector3(0, 0.191, 0.981), 0.03);
   const hit = new Vector3();
-  const air: Air = { reach: lip, whip: 0, sway: 0, twist: 0, dent: 0, x: 0, y: 0, sunk: 0 };
+  const air: Air = { fed: lip, whip: 0, sway: 0, twist: 0, dent: 0, x: 0, y: 0, sunk: 0 };
   const [off, lit, done] = [0x46506a, 0xffc873, hue.tangerine].map((color) => new Color(color));
   const [left, right] = [middle - 1.27, middle + 1.27];
   let shown = NaN;
   let bent = NaN;
+  /** Lines of the report that are out, and lines printed after it. */
+  let told = 0;
+  let more = 0;
+  /** Taps that printed something, and whether a tap has already sent for the rest of the report. */
+  let taps = 0;
+  let asked = false;
 
   return {
     group,
@@ -611,22 +662,42 @@ export function printer(): Prop & { disk: Group } {
     outlet,
     disk,
     update(cue: Cue) {
-      const p = cue.p * clamp(cue.live / 0.9);
+      const power = clamp(cue.live / 0.9);
+      const p = cue.p * power;
       const apart = cue.open;
       wake.target = cue.live > 0.5 ? 1 : 0;
       pop.target = 0.66 * easeInOut(beat(p, 0.93, 0.965)) - 0.12 * easeOut(beat(wake.value, 0.62, 0.8));
       breath.target = cue.hover;
       gust.target = cue.hover * cue.x;
       whip.target = clamp(cue.rush * 0.09, -0.35, 0.35);
-      let moving = false;
+      if (!power || (asked && !cue.done)) {
+        taps = more = 0;
+        for (const spring of [press, slash, show]) spring.jump(0);
+      }
+      asked = cue.done > 0;
+      told = beat(p, 0.03, 0.88) * lines;
+      // First the old version goes, then the paper draws back to the head, and once the new one is printed it comes forward.
+      const goal = stop(taps);
+      slash.target = told < lines ? 0 : Math.min(taps, tries);
+      const struck = Math.floor(slash.value + 0.15);
+      const next = stop(struck < tries ? struck : taps) - lines;
+      let owed = goal - lines - more;
+      if (more < next) show.target = 0;
+      else if (!owed) show.target = Math.min(taps, 1);
+      let moving = owed > 0;
       for (const spring of springs) {
         if (spring.resting) continue;
         spring.step(cue.dt);
         moving = true;
       }
 
-      const t = beat(p, 0.03, 0.88) * lines;
-      const line = Math.min(lines - 1, Math.floor(t));
+      if (more < next && told === lines && show.value < 0.05) {
+        more = Math.min(next, more + cue.dt * Math.max(9, owed * 2.4));
+        owed = goal - lines - more;
+      }
+
+      const t = told + more * power;
+      const line = Math.min(goal - 1, Math.floor(t));
       const part = t - line;
       const forth = line % 2 === 0;
       const strike = mix(forth ? left : right, forth ? right : left, easeInOut(beat(part, 0, 0.72)));
@@ -644,9 +715,14 @@ export function printer(): Prop & { disk: Group } {
       base.position.y = -0.1 * apart;
       disk.position.y = 1.9 + pop.value + 0.72 * easeInOut(beat(apart, 0.2, 1));
       slide(cue);
+      const sunk = Math.max(-0.055, press.value);
+      feed.position.set(0, sunk * Math.cos(tilt), sunk * Math.sin(tilt));
 
-      paper.pass.set(line, strike - middle, forth ? 1 : -1);
-      air.reach = lip + (line + mix(part, easeInOut(beat(part, 0.5, 1)), 0.7) + 0.8 * apart) * pitch;
+      // The ink runs a little ahead of the head, or the ends of the line would stay blank until the next one.
+      paper.pass.set(line, (strike - middle) * 1.12, forth ? 1 : -1);
+      const version = Math.floor(slash.value);
+      paper.slash.set(down(starts[version + 2]) + 0.27, (slash.value - version) * 2.8 - 1.4);
+      air.fed = lip + (line + mix(part, easeInOut(beat(part, 0.5, 1)), 0.7) + 0.8 * apart + 4 * show.value) * pitch;
       if (sight(group, cue.x, cue.y, facing, hit)) {
         air.x = hit.x;
         air.y = hit.y - machine.position.y;
@@ -658,17 +734,17 @@ export function printer(): Prop & { disk: Group } {
       air.sunk = 0.1 * apart;
       paper.tug.set(air.x - middle, 0.22 * breath.value * Math.exp(-((air.y - 2.1) ** 2)));
       // One weighted sum is enough to know that the sheet has to be bent again.
-      const state = air.reach + air.dent * 7 + air.whip * 31 + air.twist * 53 + air.sunk * 11 + air.dent * (air.x + air.y * 3);
+      const state = air.fed + air.dent * 7 + air.whip * 31 + air.twist * 53 + air.sunk * 11 + air.dent * (air.x + air.y * 3);
       if (state !== bent) {
         bent = state;
         paper.set(air);
-        roll.rotation.x = -(air.reach - holes / 2) / platen.r;
+        roll.rotation.x = -(air.fed - holes / 2) / platen.r;
       }
 
       for (let i = 0; i < lamps.length; i++) {
         const { lens, halo } = lamps[i];
-        const last = i === 2 ? beat(p, 0.9, 0.93) : 0;
-        const on = beat(wake.value, 0.12 + i * 0.2, 0.2 + i * 0.2) * (i === 1 && part > 0.72 && t < lines ? 0.25 : 1);
+        const last = i === 2 && !owed ? beat(p, 0.9, 0.93) : 0;
+        const on = beat(wake.value, 0.12 + i * 0.2, 0.2 + i * 0.2) * (i === 1 && part > 0.72 && t < goal ? 0.25 : 1);
         halo.color.copy(lit).lerp(done, last);
         lens.color.copy(off).lerp(halo.color, on);
         lens.emissive.copy(halo.color);
@@ -676,6 +752,12 @@ export function printer(): Prop & { disk: Group } {
         halo.color.multiplyScalar(on * 0.3);
       }
       return moving;
+    },
+    tap() {
+      press.velocity = -1.6;
+      // In the middle of the report the first tap only makes it finish. Whoever keeps tapping never has more than a few weeks on order.
+      if ((asked || told === lines) && stop(taps) - lines - more < 3 * week.lines) taps++;
+      return true;
     },
     speak: paper.write,
   };

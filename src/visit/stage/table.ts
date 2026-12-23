@@ -1,7 +1,9 @@
 import {
   BufferGeometry,
+  CapsuleGeometry,
   Color,
   CylinderGeometry,
+  DoubleSide,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
@@ -14,11 +16,15 @@ import {
   MeshPhysicalMaterial,
   type MeshPhysicalMaterialParameters,
   Object3D,
+  OctahedronGeometry,
   Path,
+  PlaneGeometry,
   Quaternion,
   Raycaster,
   RepeatWrapping,
   Shape,
+  SphereGeometry,
+  SplineCurve,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -501,7 +507,7 @@ const up = new Vector3(0, 1, 0);
 
 /** Where something let go above `x`, `z` of the dish lands, and which way the surface faces there. */
 function land(dish: Object3D, x: number, z: number) {
-  dish.updateMatrixWorld(true);
+  dish.updateWorldMatrix(true, true);
   const [{ point, face }] = new Raycaster(dish.localToWorld(new Vector3(x, 3, z)), new Vector3(0, -1, 0)).intersectObject(dish);
   return { point, normal: face!.normal };
 }
@@ -541,29 +547,237 @@ function season(dish: Object3D, egg: Object3D, yolk: Object3D) {
   for (const [onto, mesh] of layers) onto.add(mesh);
 }
 
-/** What falls off toast when it is set down. */
-function crumbs(plate: Object3D) {
-  const random = dice(21);
-  const mesh = new InstancedMesh(new IcosahedronGeometry(0.02), paint(0xb9783a, "matte"), 18);
+/** What falls off when food is set down, from where its outline ends. */
+function crumbs(parent: Object3D, y: number, mesh: InstancedMesh, seed: number, edge: (angle: number) => number, tumble = 1) {
+  const random = dice(seed);
   const [matrix, at, spin, size] = [new Matrix4(), new Vector3(), new Quaternion(), new Vector3()];
   for (let i = 0; i < mesh.count; i++) {
     const a = random() * TAU;
-    const r = loaf(0.34 - a) * portion + 0.05 + random() ** 2 * 0.3;
-    at.set(Math.cos(a) * r, well + 0.012, Math.sin(a) * r);
-    spin.set(random(), random(), random(), 1).normalize();
+    const r = edge(a) + 0.05 + random() ** 2 * 0.3;
+    at.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    spin.set(random() * tumble, random(), random() * tumble, 1).normalize();
     mesh.setMatrixAt(i, matrix.compose(at, spin, size.set(1, 0.7, 1.4).multiplyScalar(0.5 + random())));
   }
   mesh.receiveShadow = true;
-  plate.add(mesh);
+  parent.add(mesh);
 }
 
-/** The place, pinned down: a map marker on a needle, and the dark spot where it goes into the egg. */
-function marker(dish: Object3D, egg: Object3D) {
-  const { point, normal } = land(dish, 0.4, -0.49);
-  const prick = shade(egg, 0.004, 0.08, 0.7, () => 0.012);
-  prick.position.copy(egg.worldToLocal(point));
-  prick.quaternion.setFromUnitVectors(up, normal);
+/** What one lift of the lid shows. */
+type Course = {
+  food: Group;
+  /** What comes off its bed when the table is taken apart, and how far. */
+  loose: Group;
+  rise: number;
+  /** Its shade on the plate: how dark, and the outline that is fully dark. */
+  dark: number;
+  edge: (angle: number) => number;
+  /** Where the pin goes in. Nobody pins a bill. */
+  spot?: [x: number, z: number];
+  /** Shade it throws on its own paper. */
+  bed?: ReturnType<typeof shade>;
+};
 
+/** Outline of a rectangle that is turned a little. */
+const oblong = (w: number, d: number, turned: number) => (angle: number) =>
+  1 / Math.max(Math.abs(Math.cos(angle + turned)) / w, Math.abs(Math.sin(angle + turned)) / d);
+
+/** The spot above `x`, `z` of the food where the pin goes in, dark on whatever it goes into. */
+function prick(food: Object3D, into: Object3D, x: number, z: number) {
+  const { point, normal } = land(food, x, z);
+  const dark = shade(into, 0.004, 0.08, 0.7, () => 0.012);
+  dark.quaternion.setFromUnitVectors(up, normal);
+  dark.position.copy(into.worldToLocal(point.clone()));
+  return { at: food.worldToLocal(point), dark };
+}
+
+const [golden, scorched] = [0xf2a045, 0x9a430d].map((hex) => new Color(hex));
+
+/** Two sheets off the same block, side by side: a napkin that chicken has been sitting on, and the bill. */
+function stationery() {
+  const random = dice(9);
+  return texture(1024, 512, (ctx) => {
+    ctx.fillStyle = "#fdfbf5";
+    ctx.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 2600; i++) {
+      ctx.fillStyle = i % 2 ? "rgba(120,96,60,.05)" : "rgba(255,255,255,.5)";
+      ctx.fillRect(random() * 1024, random() * 512, 1 + random() * 9, 1);
+    }
+    // Fat makes paper see-through, with a hard edge where it stopped.
+    const stain = (x: number, y: number, r: number) => {
+      ctx.beginPath();
+      for (let a = 0; a < TAU; a += 0.1) {
+        const reach = r * (1 + 0.07 * Math.sin(a * 3 + r) + 0.05 * Math.sin(a * 5 + 2) + 0.03 * Math.sin(a * 11));
+        ctx.lineTo(x + Math.cos(a) * reach, y + Math.sin(a) * reach);
+      }
+      ctx.closePath();
+      ctx.fillStyle = "rgba(206,160,92,.3)";
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(170,116,52,.22)";
+      ctx.stroke();
+    };
+    ctx.strokeStyle = "#2456b8";
+    for (const [inset, width] of [[26, 7], [40, 2.5]]) {
+      ctx.lineWidth = width;
+      ctx.strokeRect(inset, inset, 512 - inset * 2, 512 - inset * 2);
+    }
+    stain(262, 266, 168);
+    stain(262, 266, 146);
+    for (let i = 0; i < 9; i++) stain(70 + random() * 372, 70 + random() * 372, 3 + random() * 9);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(512, 0, 512, 512);
+    ctx.clip();
+    // Everything else on it is there to be skimmed: only one line is meant to be read.
+    ctx.fillStyle = "rgba(38,39,46,.34)";
+    for (const [y, long] of [[196, 176], [228, 128]]) {
+      ctx.fillRect(560, y, long, 11);
+      ctx.fillRect(918, y, 58, 11);
+    }
+    ctx.fillStyle = "#26272e";
+    ctx.textAlign = "center";
+    ctx.font = '640 126px "Fraunces Variable"';
+    ctx.fillText("couvert", 768, 362);
+    for (let x = 560; x < 976; x += 13) ctx.fillRect(x, 402, 6, 4);
+    ctx.fillRect(560, 438, 96, 15);
+    ctx.fillRect(884, 438, 92, 15);
+    ctx.restore();
+  });
+}
+
+/** A paper napkin with its corners up, in the left half of the print. */
+function napkin(parent: Object3D, paper: MeshPhysicalMaterial) {
+  const sheet = new PlaneGeometry(1.86, 1.86, 30, 30).rotateX(-Math.PI / 2);
+  const { position, uv } = sheet.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const [x, z] = [position.getX(i), position.getZ(i)];
+    const corner = Math.max(0, (Math.abs(x) + Math.abs(z)) / 0.93 - 1.1);
+    const wave = 0.014 * Math.sin(x * 4 + z * 2 + 1) * beat(Math.hypot(x, z), 0.4, 0.9);
+    position.setY(i, 0.018 + Math.max(0, wave) + corner ** 2 * (0.2 + 0.08 * Math.sin(Math.atan2(z, x) + 2)));
+    uv.setX(i, uv.getX(i) / 2);
+  }
+  sheet.computeVertexNormals();
+  return place(parent, sheet, paper);
+}
+
+/** Dough round shredded chicken, pinched to a point between two fingers and rolled in breadcrumbs. */
+function coxinha(map: MeshPhysicalMaterial["map"], paper: MeshPhysicalMaterial): Course {
+  const [food, body] = [new Group(), new Group()];
+  napkin(food, paper).rotation.y = 0.62;
+  const bed = shade(food, 0.032, 0.2, 0.6, () => 0.38);
+  body.position.y = 0.02;
+  food.add(body);
+  const height = 1.3;
+  const [rings, sides] = [84, 150];
+  const outline = new SplineCurve(
+    [[0, 1.3], [0.05, 1.285], [0.09, 1.22], [0.145, 1.1], [0.23, 0.95], [0.33, 0.79], [0.43, 0.62], [0.515, 0.44], [0.545, 0.27], [0.5, 0.11], [0.36, 0.015], [0, 0]].map(([r, y]) => new Vector2(r, y)),
+  ).getSpacedPoints(rings);
+  const shape = skin(rings, sides, (u, angle) => {
+    const { x: r, y } = outline[Math.round(u * rings)];
+    const pinch = (y / height) ** 4;
+    const uneven = 1 + 0.03 * Math.sin(angle * 2 + 1 + y * 3) + 0.02 * Math.sin(angle * 3 - y * 6) + 0.014 * Math.sin(angle * 7 + y * 13) + 0.012 * Math.sin(angle * 12 - y * 21) * Math.sin(angle * 5 + y * 17);
+    return [Math.cos(angle) * r * uneven * (1 - 0.3 * pinch) + 0.13 * pinch, y + 0.012 * Math.sin(angle * 2) * pinch, Math.sin(angle) * r * uneven * (1 + 0.5 * pinch)];
+  });
+  const mixed = new Color();
+  /** Darker in patches, at the tip and where it lay in the pan. */
+  const fry = ({ x, y, z }: Vector3) =>
+    clamp(0.4 + 0.16 * Math.sin(x * 5 + y * 4 + 1) * Math.sin(z * 4 - y * 3) + 0.3 * hill(y, height, 0.22) + 0.34 * hill(y, 0.02, 0.16));
+  const { position, normal: facing } = shape.attributes;
+  /** Crumbs are lit one by one, so the shade that gives the whole its roundness is painted on. */
+  const round = (i: number) => mix(0.5, 1.08, beat(facing.getY(i), -0.75, 0.55));
+  each(shape, "color", (point, i) => mixed.lerpColors(golden, scorched, fry(point)).multiplyScalar(0.62 * round(i)).toArray());
+  each(shape, "uv", ({ x, y, z }) => [0.52 + 0.46 * Math.abs(1 - ((Math.atan2(z, x) / TAU + 0.5) * 2 + 0.5) % 2), 0.05 + y * 0.32]);
+  place(body, shape, new MeshPhysicalMaterial({ bumpMap: map, bumpScale: 5, vertexColors: true, roughness: 0.75 })).name = "dough";
+
+  const random = dice(33);
+  const grain = new OctahedronGeometry(1);
+  // Round to the light, whatever its outline: at this size corners only glitter.
+  grain.setAttribute("normal", grain.attributes.position.clone());
+  const crumb = new InstancedMesh(grain, new MeshPhysicalMaterial({ roughness: 0.6 }), 7000);
+  const [matrix, point, normal, spin, size] = [new Matrix4(), new Vector3(), new Vector3(), new Quaternion(), new Vector3()];
+  for (let i = 0; i < crumb.count; i++) {
+    let j: number;
+    // Rings hold as many points at the tip as at the waist, so a thin ring is picked less often.
+    do point.fromBufferAttribute(position, (j = Math.floor(random() * position.count)));
+    while (random() * 0.56 > Math.hypot(point.x, point.z));
+    normal.fromBufferAttribute(facing, j);
+    const big = 0.009 + random() ** 6 * 0.015;
+    point.addScaledVector(normal, big * 0.2).add(size.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(0.02));
+    spin.set(random() - 0.5, random() - 0.5, random() - 0.5, random() - 0.5).normalize();
+    crumb.setColorAt(i, mixed.lerpColors(golden, scorched, clamp(fry(point) + (random() - 0.6) * 0.5)).multiplyScalar(round(j)));
+    crumb.setMatrixAt(i, matrix.compose(point, spin, size.set(big, big * (0.6 + random() * 0.6), big * (0.9 + random() * 0.9))));
+  }
+  crumb.receiveShadow = true;
+  body.add(crumb);
+  crumbs(food, 0.034, new InstancedMesh(new IcosahedronGeometry(0.014), paint(0xc98032, "matte"), 26), 5, () => 0.46);
+  return { food, loose: body, rise: 0.26, dark: 0.3, edge: oblong(0.8, 0.8, -0.28), spot: [0.44, -0.1], bed };
+}
+
+/** Condensed milk and cocoa, rolled in chocolate sprinkles, in the pleated cup it is always served in. */
+function brigadeiro(): Course {
+  const [food, ball] = [new Group(), new Group()];
+  const radius = 0.52;
+  ball.position.y = 0.58;
+  food.add(ball);
+  place(ball, new SphereGeometry(radius, 40, 28), new MeshPhysicalMaterial({ color: 0x1f0c06, roughness: 0.6 }));
+
+  const random = dice(14);
+  const strand = wet(2.4, { vertexColors: false, roughness: 0.42, clearcoat: 0.8, clearcoatRoughness: 0.2 });
+  const sprinkles = new InstancedMesh(new CapsuleGeometry(0.024, 0.085, 3, 8), strand, 780);
+  const [matrix, turned, spin, side, size, normal, color] = [new Matrix4(), new Quaternion(), new Quaternion(), new Vector3(1, 0, 0), new Vector3(), new Vector3(), new Color()];
+  for (let i = 0; i < sprinkles.count; i++) {
+    // Evenly spread first, shaken after.
+    const y = 1 - ((i + random()) / sprinkles.count) * 1.96;
+    const a = i * 2.39996 + random() * 0.3;
+    normal.set(Math.cos(a) * Math.sqrt(1 - y * y), y, Math.sin(a) * Math.sqrt(1 - y * y));
+    turned.setFromUnitVectors(up, normal).multiply(spin.setFromAxisAngle(up, random() * TAU)).multiply(spin.setFromAxisAngle(side, Math.PI / 2 + (random() - 0.5) * 0.5));
+    sprinkles.setMatrixAt(i, matrix.compose(normal.multiplyScalar(radius + 0.004 + random() * 0.022), turned, size.set(1, 0.7 + random() * 0.6, 1)));
+    sprinkles.setColorAt(i, color.setHex([0x3b190c, 0x4a2110, 0x2c1209, 0x5b2c16][i % 4]));
+  }
+  sprinkles.receiveShadow = true;
+  ball.add(sprinkles);
+
+  const pleats = 30;
+  const wall: [r: number, y: number, fold: number][] = [[0, 0.03, 0], [0.38, 0.03, 0.2], [0.44, 0.1, 0.5], [0.51, 0.27, 0.8], [0.6, 0.47, 1], [0.606, 0.465, 1], [0.518, 0.26, 0.8], [0.447, 0.09, 0.5], [0.4, 0, 0.2], [0, 0, 0]];
+  const cup = skin(wall.length - 1, pleats * 4, (u, angle) => {
+    const [r, y, fold] = wall[Math.round(u * (wall.length - 1))];
+    const zigzag = Math.abs((((angle / TAU) * pleats) % 1) * 4 - 2) - 1;
+    return flat(r + 0.036 * fold * zigzag, angle, y + 0.012 * fold * fold * Math.sin(angle * 5));
+  });
+  const [bright, deep] = [new Color(0xf9420c), new Color(0x8f1f03)];
+  each(cup, "color", ({ x, z }, i) => {
+    const ring = Math.floor(i / (pleats * 4));
+    const [r, y, fold] = wall[ring];
+    const valley = fold ? clamp(0.5 - (Math.hypot(x, z) - r) / (0.072 * fold)) : 1;
+    return color.lerpColors(bright, deep, clamp(valley * 0.55 + (ring < 4 ? 0.6 : 0.35) * (1 - y / 0.47))).toArray();
+  });
+  place(food, toCreasedNormals(cup, 0.3), new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.5 })).name = "cup";
+  return { food, loose: ball, rise: 0.34, dark: 0.62, edge: () => 0.4, spot: [0.25, -0.14] };
+}
+
+/** The bill, folded once so that it stands. */
+function bill(paper: MeshPhysicalMaterial): Course {
+  const [food, leaf] = [new Group(), new Group()];
+  food.add(leaf);
+  const sheet = new PlaneGeometry(1.42, 1, 12, 40);
+  const { position, uv } = sheet.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i);
+    // -1 at the front foot, 0 in the fold, 1 at the back foot.
+    const s = position.getY(i) * 2;
+    const away = Math.sqrt(s * s + 0.0016) - 0.04;
+    const bow = 0.03 * Math.sin(Math.min(1, Math.abs(s)) * Math.PI) + 0.012 * Math.sin(x * 3 + 1) * Math.abs(s);
+    position.setXYZ(i, x, 0.98 * (1 - away) + 0.004, -s * 0.46 - Math.sign(s) * bow);
+    uv.setXY(i, 0.5 + uv.getX(i) / 2, 1 - (s < 0 ? 150 - s * 360 : 150 - s * 148) / 512);
+  }
+  sheet.computeVertexNormals();
+  place(leaf, sheet, paper);
+  return { food, loose: leaf, rise: 0.12, dark: 0.4, edge: oblong(0.72, 0.4, -0.34) };
+}
+
+/** The place, pinned down: a map marker on a needle. */
+function marker(dish: Object3D) {
   const pin = new Group();
   pin.rotation.set(0.08, 0, -0.06, "XZY");
   dish.add(pin);
@@ -575,7 +789,7 @@ function marker(dish: Object3D, egg: Object3D) {
   });
   place(pin, new LatheGeometry(head, 40), paint(hue.tangerine, "gloss"));
   place(pin, turn([[0, -0.288], [0.108, -0.288, 0.02], [0.108, 0.288, 0.02], [0, 0.288]], 32), paint(hue.porcelain, "gloss"), 0, 0.95, 0).rotation.x = Math.PI / 2 - 0.5;
-  return { pin, prick };
+  return pin;
 }
 
 const ridge: [share: number, z: number][] = [[0, 0.15], [0.45, 0.115], [0.78, 0.083], [0.9, 0.065], [0.97, 0.036], [1, 0], [0.97, -0.036], [0.9, -0.065], [0.45, -0.1], [0, -0.12]];
@@ -652,18 +866,30 @@ export function table(): Prop {
     return plate;
   });
   const under = shade(setting, deck + 0.004, 0.9, 0.5, () => 1.5);
-  const beneath = shade(plates[0], well + 0.004, 0.3, 0.42, (angle) => loaf(0.34 - angle) * portion - 0.05);
-  const around = shade(plates[0], well + 0.008, 0.2, 0.5, () => 1.5);
-  crumbs(plates[0]);
-
   const dish = new Group();
   dish.rotation.set(0, -0.34, 0, "ZYX");
   dish.scale.setScalar(portion);
   setting.add(dish);
-  toast(dish, sheet);
-  const { egg, yolk } = fried(dish);
-  season(dish, egg, yolk);
-  const { pin, prick } = marker(dish, egg);
+  const pin = marker(dish);
+
+  const paper = new MeshPhysicalMaterial({ map: stationery(), roughness: 0.92, side: DoubleSide });
+  const brunch = new Group();
+  toast(brunch, sheet);
+  const { egg, yolk } = fried(brunch);
+  season(brunch, egg, yolk);
+  const starter: Course = { food: brunch, loose: egg, rise: 0.2, dark: 0.42, edge: (angle) => loaf(0.34 - angle) * portion - 0.05, spot: [0.4, -0.49] };
+  /** In the order they come. The story serves the first. */
+  const courses = [starter, coxinha(sheet, paper), brigadeiro(), bill(paper)].map((course) => {
+    const { food, loose, spot, dark, edge } = course;
+    /** What stays on the plate. */
+    const trace = new Group();
+    dish.add(food);
+    plates[0].add(trace);
+    return { ...course, trace, rest: loose.position.y, shadow: shade(trace, well + 0.004, 0.3, dark, edge), hole: spot && prick(food, loose, ...spot) };
+  });
+  crumbs(courses[0].trace, well + 0.012, new InstancedMesh(new IcosahedronGeometry(0.02), paint(0xb9783a, "matte"), 18), 21, (angle) => loaf(0.34 - angle) * portion);
+  crumbs(courses[2].trace, well + 0.02, new InstancedMesh(new CapsuleGeometry(0.022, 0.05, 3, 8).rotateX(Math.PI / 2), paint(0x3b190c, "gloss"), 11), 8, () => 0.46, 0);
+  const around = shade(plates[0], well + 0.008, 0.2, 0.5, () => 1.5);
   const { cloche, socket } = dome(hanger, steel);
 
   const stars = rating(setting, seats, () => mirror(home, tabletop, 0.4, { color: hue.brass }));
@@ -672,10 +898,10 @@ export function table(): Prop {
   rods.frustumCulled = false;
   setting.add(rods);
 
-  const paper = vignette(floor(setting, 3.7, -0.06, [[7.2, 7.2, 0, 0]]));
+  const ground = vignette(floor(setting, 3.7, -0.06, [[7.2, 7.2, 0, 0]]));
   /** How far to one side of the lens the table stands, as an angle. */
   let aside = 0;
-  paper.onBeforeRender = (_renderer, _scene, camera) => {
+  ground.onBeforeRender = (_renderer, _scene, camera) => {
     const from = group.matrixWorld.elements;
     const to = camera.matrixWorld.elements;
     aside = Math.atan2(to[12] - from[12], to[14] - from[14]);
@@ -696,6 +922,40 @@ export function table(): Prop {
     spring.target = target;
     spring.step(dt);
     return !spring.resting;
+  }
+
+  /** 1 is the lid on the plate. Its spring aims past it, so the lid lands at speed and stays a moment. */
+  const cover = new Spring(0, 0.6);
+  const jolt = new Spring(0, 0.3, 0.16);
+  /** Where the pointer was when a course came. It has no say until it moves. */
+  let held = Infinity;
+  let course = 0;
+  /** The lid has been high enough to see what is on the plate. */
+  let seen = true;
+  let ready = false;
+
+  function bring(next: number) {
+    course = next;
+    courses.forEach(({ food, trace }, i) => (food.visible = trace.visible = i === next));
+  }
+  bring(0);
+
+  /** The lid comes down on the plate, and the next course is under it when it goes up again. */
+  function swap(x: number, dt: number) {
+    const busy = follow(cover, cover.target, dt);
+    if (cover.target && cover.value >= 1) {
+      cover.target = 0;
+      click.velocity = 8;
+      jolt.velocity = 24;
+      if (seen) {
+        bring((course + 1) % courses.length);
+        held = x;
+      }
+      seen = false;
+    }
+    if (cover.value < 0.5) seen = true;
+    if (Math.abs(x - held) > 0.12) held = Infinity;
+    return follow(jolt, 0, dt) || busy;
   }
 
   /** Squares the table to the lens, leans it towards the visitor and tells how far they have turned it. */
@@ -732,31 +992,46 @@ export function table(): Prop {
     return thud;
   }
 
-  function serve(told: number, apart: number, thud: number, spin: number) {
+  function serve(told: number, closed: number, apart: number, thud: number, spin: number) {
     const { position, rotation } = plates[0];
     tabletop.value = position.y + well;
+    // Under the lid there is no room to come apart.
+    apart *= 1 - closed;
     dish.position.set(position.x, position.y + well + thud * 0.05 + apart * 0.26, 0);
     dish.rotation.z = rotation.z;
-    egg.position.y = apart * 0.2;
+    const { food, loose, rest, rise, shadow, bed, hole } = courses[course];
+    const [wide, low] = [1 + thud * 0.03, 1 - thud * 0.09];
+    // It has to fit under the lid, and there is more of it once the lid is gone.
+    food.scale.setScalar(1 - closed * 0.2);
+    loose.position.y = rest + apart * rise;
+    if (course) loose.scale.set(wide, low, wide);
     yolk.position.y = slice + 0.08 + apart * 0.1;
-    yolk.scale.set(1 + thud * 0.03, 1 - thud * 0.09, 1 + thud * 0.03);
+    yolk.scale.set(wide, low, wide);
+    shadow.material.opacity = 1 - apart * 0.7;
+    if (bed) bed.material.opacity = 1 - apart * 0.7;
 
-    const drop = beat(told, 0.62, 0.72);
+    // Before the lid comes down the pin has to be out, and it goes in last.
+    const stuck = Math.min(told, mix(0.8, 0.62, beat(cover.value, 0, 0.3)));
+    const drop = hole ? beat(stuck, 0.62, 0.72) : 0;
     const above = 1 - drop ** 2;
     pin.visible = drop > 0;
-    pin.position.set(0.39 + above * 0.2, 0.37 + above * 2.4 + toss(told, 0.72, 0.78, 0.12) + apart * 0.32, -0.5 + above);
+    if (hole) {
+      const { x, y, z } = hole.at;
+      pin.position.set(x - 0.01 + above * 0.2, y - 0.1144 + above * 2.4 + toss(stuck, 0.72, 0.78, 0.12) + apart * (rise + 0.12), z - 0.01 + above);
+      hole.dark.material.opacity = beat(stuck, 0.71, 0.72);
+    }
     pin.rotation.y = 0.34 - spin;
     pin.scale.setScalar(clamp(drop * 5) / portion);
-    prick.material.opacity = beat(told, 0.71, 0.72);
   }
 
-  function lift(told: number, apart: number) {
-    const rise = easeInOut(beat(told, 0.08, 0.38));
-    const drift = easeInOut(beat(told, 0.18, 0.42));
-    cloche.position.set(0.1 * drift, deck + well + Math.abs(click.velocity) * 0.018 + rise * mix(2.08, 3.72, apart), mix(-1.76, -1.3, apart) * drift);
+  function lift(told: number, closed: number, apart: number) {
+    const rise = easeInOut(beat(told, 0.08, 0.38)) * (1 - closed ** 1.6);
+    const drift = easeInOut(beat(told, 0.18, 0.42)) * (1 - easeInOut(beat(closed, 0, 0.75)));
+    const high = deck + well + mix(2.08, 3.72, apart);
+    cloche.position.set(0.1 * drift, mix(tabletop.value, high, rise) + Math.abs(click.velocity) * 0.018, mix(-1.76, -1.3, apart) * drift);
     cloche.rotation.set(-mix(0.8, 0.35, apart) * drift, 0, -0.06 * drift + click.velocity * 0.004 - sway[4].value * 0.5);
     around.material.opacity = 1 - clamp(rise * 12);
-    under.material.opacity = beneath.material.opacity = 1 - apart * 0.7;
+    under.material.opacity = 1 - apart * 0.7;
   }
 
   function raise(told: number, apart: number, spin: number) {
@@ -800,22 +1075,37 @@ export function table(): Prop {
     group,
     socket,
     outlet,
-    update({ p, live, open, x, y, hover, rush, dt }: Cue) {
+    tap() {
+      // A story cut short is finished first.
+      if (ready) cover.target = 1.3;
+      return true;
+    },
+    update({ p, done, live, open, x, y, hover, rush, dt }: Cue) {
       const apart = clamp(open);
       const told = mix(p * clamp(live), 1, apart);
+      ready = told > 0.72;
+      if (!done) {
+        cover.jump(0);
+        held = Infinity;
+        seen = true;
+        if (course) bring(0);
+      }
 
       let busy = follow(click, live > 0.5 ? 1 : 0, dt);
       for (let i = 0; i < sway.length; i++) busy = follow(sway[i], i ? sway[i - 1].value : clamp(rush, -4, 4) * 0.025, dt) || busy;
       busy = follow(nudge, x * hover * 0.14, dt) || busy;
       busy = follow(nod, -y * hover * 0.08, dt) || busy;
+      busy = swap(x, dt) || busy;
+      const closed = beat(cover.value, 0.12, 1);
       yolk.rotation.set(nod.value, 0, -nudge.value);
+      if (course) courses[course].loose.rotation.set(nod.value * 0.3, 0, -nudge.value * 0.3);
 
       group.updateWorldMatrix(true, false);
       const spin = lay(told, apart);
-      serve(told, apart, pile(told, apart), spin);
-      lift(told, apart);
+      serve(told, closed, apart, pile(told, apart) + jolt.value, spin);
+      lift(told, closed, apart);
       raise(told, apart, spin);
-      busy = rate(hover < 0.5 ? Infinity : x * 3.48 + 0.36, spin, dt) || busy;
+      busy = rate(hover < 0.5 || held < Infinity ? Infinity : x * 3.48 + 0.36, spin, dt) || busy;
 
       setting.updateWorldMatrix(false, false);
       hanger.updateWorldMatrix(false, false);

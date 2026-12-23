@@ -34,6 +34,8 @@ export type Stage = {
   /** Takes one object apart, or puts them all back together. */
   open(id: string | null): void;
   speak(locale: Locale): void;
+  /** What the visitor is writing on the last sheet. It shows on the computer and plugs the last cable in. */
+  write(text: string, writing: boolean): void;
   dispose(): void;
 };
 
@@ -72,6 +74,7 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
 
   const bar = document.querySelector<HTMLElement>(".bar")!;
   const mail = root.querySelector<HTMLElement>("[data-socket]")!;
+  const pen = root.querySelector("textarea")!;
   const carried = carrier(canvas);
   root.after(carried.host);
 
@@ -83,7 +86,8 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
   });
   const [door, last] = [actors[0], actors[actors.length - 1]];
   const pc = computer();
-  const face = mind(pc, door, last);
+  const night = Number(new Intl.DateTimeFormat("en", { timeZone: "America/Sao_Paulo", hour: "numeric", hourCycle: "h23" }).format());
+  const face = mind(pc, door, last, night < 5);
   const wires = cables(actors, pc.port, root.querySelector<HTMLElement>("h1 span:last-child")!, mail);
   const disk = courier(actors[actors.length - 2], last, pc.drive);
   scene.add(...actors.map((actor) => actor.holder), wires.group, disk.group);
@@ -99,6 +103,7 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
   let noticed = 0;
   let sharpest = 2;
   let ratio = 0;
+  let draft = { text: "", writing: false };
 
   const clock = () => (born ? (performance.now() - born) / 1000 : 0);
   function ask() {
@@ -111,7 +116,7 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
     ask();
   }
   const events = new AbortController();
-  const visitor = hands(root, actors, pc, mail, clock, notice, events.signal);
+  const visitor = hands(root, actors, pc, mail, pen, wires.pluck, face.reboot, clock, notice, events.signal);
 
   function resize() {
     const sharp = Math.min(devicePixelRatio, sharpest, Math.sqrt(budget / (view.width * view.canvas)));
@@ -205,11 +210,14 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
 
     let moving = age < 2.4 || !rush.resting;
     for (const actor of actors) moving = actor.step(view, rush.value, dt) || moving;
-    wires.plugged.target = visitor.reaching ? 1 : 0;
-    const linked = visitor.reaching && last.live.target === 1;
+    // Letters typed into a field that has scrolled away would drag the page back to it.
+    if (document.activeElement === pen && (last.box.bottom < 0 || last.box.top > view.height)) pen.blur();
+    const reaching = visitor.reaching || !!draft.text;
+    wires.plugged.target = reaching ? 1 : 0;
+    const linked = reaching && last.live.target === 1;
     root.classList.toggle("linked", linked);
     const plug = wires.tip(face.moved ? last : door);
-    moving = face.step({ age, dt, view, visitor, disk, plug, plugged: linked }) || moving;
+    moving = face.step({ age, dt, view, visitor, disk, plug, plugged: linked, draft, noticed }) || moving;
     scene.updateMatrixWorld();
     disk.step(view, age, face.moved);
     moving = wires.step(view, age, dt) || moving;
@@ -223,7 +231,7 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
     // It blinks while someone is there and holds still once the page has been left alone for a while.
     else if (door.holder.visible || last.holder.visible) {
       const next = face.blinks(age);
-      if (next - noticed < 5) idle = window.setTimeout(ask, (next - age) * 1000 + 20);
+      if (next - noticed < face.patience) idle = window.setTimeout(ask, (next - age) * 1000 + 20);
     }
   }
 
@@ -305,6 +313,11 @@ export function mountStage(root: HTMLElement, onLost: () => void): Stage | undef
     speak(locale) {
       for (const actor of actors) actor.speak(locale);
       ask();
+    },
+    write(text, writing) {
+      if (text.length > draft.text.length) visitor.strike(text.slice(-1));
+      draft = { text, writing };
+      notice();
     },
     dispose() {
       events.abort();

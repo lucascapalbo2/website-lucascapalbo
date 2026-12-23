@@ -1,7 +1,7 @@
 import { Group, Vector3 } from "three";
 import { over } from "./carrier";
 import { beat, easeOut, Spring } from "./kit";
-import type { Locale, Prop } from "./prop";
+import type { Locale, Prop, Spot } from "./prop";
 
 /** The window during one frame, in CSS pixels. */
 export type View = {
@@ -18,6 +18,7 @@ export type View = {
 const frame = 6.96;
 /** Seconds. However fast the page is thrown, a story never plays faster than this. */
 const shortest = 1.2;
+const [up, down] = [new Vector3(0, 1, 0), new Vector3(0, -1, 0)];
 
 /** One object on the page: where it stands, how far its story has gone and everything that moves it. */
 export class Actor {
@@ -36,13 +37,19 @@ export class Actor {
   readonly live = new Spring(0, 0.5, 0.7);
   readonly open = new Spring(0, 0.45);
   readonly progress = new Spring(0, 0.18);
+  /** A tap does not wait for the scroll: it runs the story to its end. */
+  readonly done = new Spring(0, 0.45);
   readonly hover = new Spring(0, 0.35);
   readonly x = new Spring(0, 0.3);
   readonly y = new Spring(0, 0.3);
   private readonly bump = new Spring(0, 0.32, 0.5);
   private readonly push = new Vector3();
   private readonly make?: () => Prop;
+  /** What a tap does to an object that is not a prop, such as the computer. */
+  use?: () => void;
   private locale: Locale = "pt";
+  /** The language the object was made in. Saying it again would send its words to the graphics card twice. */
+  private made?: Locale;
 
   /** `facing` is 1 when the words are on the object's right and -1 when they are on its left. */
   constructor(sheet: HTMLElement, slot: HTMLElement, facing: number, make?: () => Prop) {
@@ -60,13 +67,13 @@ export class Actor {
 
   build() {
     const prop = this.make!();
-    prop.speak?.(this.locale);
+    prop.speak?.((this.made = this.locale));
     return prop;
   }
 
   /** The object takes the place of its still image. */
   join(prop: Prop) {
-    prop.speak?.(this.locale);
+    if (this.made !== this.locale) prop.speak?.(this.locale);
     this.prop = prop;
     this.rotor.add(prop.group);
     this.slot.classList.add("drawn");
@@ -83,6 +90,16 @@ export class Actor {
     this.bump.velocity = speed;
   }
 
+  /** With power it does its own thing. Without, it only hops. */
+  tap(at?: Spot) {
+    if (this.use) this.use();
+    else if (this.live.target === 1 && this.prop?.tap?.(at)) {
+      this.done.target = 1;
+      return this.knock(down, 1.1);
+    }
+    this.knock(up, 2.6);
+  }
+
   /** Follows the slot on the page. Returns true while something still moves. */
   step(view: View, rush: number, dt: number) {
     const { holder, rotor, facing, progress } = this;
@@ -94,13 +111,14 @@ export class Actor {
     holder.visible = box.bottom > -box.height * 0.6 && box.top < view.height + box.height * 0.6;
     if (!holder.visible) {
       progress.jump(played);
+      this.done.jump(0);
       return false;
     }
 
     const was = progress.value;
     progress.target = played;
     let moving = false;
-    for (const spring of [this.yaw, this.tilt, this.live, this.open, progress, this.hover, this.x, this.y, this.bump]) {
+    for (const spring of [this.yaw, this.tilt, this.live, this.open, progress, this.done, this.hover, this.x, this.y, this.bump]) {
       if (spring.resting) continue;
       spring.step(dt);
       moving = true;
@@ -118,7 +136,8 @@ export class Actor {
     rotor.position.copy(this.push).multiplyScalar(this.bump.value);
     if (!this.prop) return moving;
     const cue = {
-      p: progress.value,
+      p: Math.max(progress.value, this.done.value),
+      done: this.done.value,
       live: this.live.value,
       open: this.open.value,
       x: this.x.value,

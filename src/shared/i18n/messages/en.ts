@@ -9,7 +9,10 @@ const en: Messages = {
     back: "Back to top",
     work: "Projects and background",
     location: "São Paulo, Brazil",
-    spin: "Drag to rotate",
+    now: "São Paulo, {{time}}",
+    write: "Go ahead, type",
+    draft: "Write on the computer. Your words go into the email.",
+    play: "Play with it",
     serves: "Who uses it",
     parts: "How it works",
     served: "Who it was for",
@@ -17,6 +20,8 @@ const en: Messages = {
     linkedin: "LinkedIn",
     store: "View on the App Store",
     newTab: " (opens in a new tab)",
+    language: "Language",
+    close: "Close",
     objects: {
       top: "Old beige computer with a smiling face on its screen, a keyboard and a mouse",
       nubank: "Purple card-catalog cabinet with a console on top and a conveyor belt in its base",
@@ -25,10 +30,11 @@ const en: Messages = {
       antes: "Dot-matrix printer printing a report, with a floppy disk in its slot",
     },
     copy: "Copy email",
+    copyDraft: "Copy message",
     copied: "Copied",
   },
   manifest: {
-    description: "I’m Lucas Capalbo, a Lead Software Engineer in São Paulo. I created AI Enablement, the platform that governs AI at Nubank and makes it easier to use, and the apps Ajudme and Couvert.",
+    description: "I’m a tech enthusiast who loves code and exploring AI. As a Lead Software Engineer at Nubank I created AI Enablement, and on my own time I made the apps Ajudme and Couvert.",
   },
 };
 

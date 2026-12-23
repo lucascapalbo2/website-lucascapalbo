@@ -29,4 +29,4 @@ npm test
 
 1. Add a record to `src/visit/pieces.ts`, in Portuguese and English. The bar, the page and the cable pick it up.
 2. Give it a colour next to the others in `src/visit/visit.css` and a line in `visit.objects` in the message files.
-3. When it has an object, write it in `src/visit/stage/`, list it in `stage/index.ts` and save its still image as `public/objects/<id>.webp`. Until then the sheet works without one.
+3. When it has an object, write it in `src/visit/stage/`, give it something to do when tapped (`tap` in `stage/prop.ts`), list it in `stage/index.ts` and save its still image as `public/objects/<id>.webp`. Until then the sheet works without one.

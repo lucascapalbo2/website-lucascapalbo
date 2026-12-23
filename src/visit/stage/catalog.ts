@@ -30,7 +30,7 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { bake, beat, box, clamp, type Cut, easeInOut, easeOut, floor, hue, mix, paint, place, sight, Spring, texture, tint } from "./kit";
-import type { Cue, Prop } from "./prop";
+import type { Cue, Prop, Spot } from "./prop";
 
 const violet = { frost: 0xe6e0ff, mist: 0xd2c7ff, lilac: 0xb8a3fa, grape: 0x7049ce, plum: 0x4c35a6, dusk: 0x2c1a66, night: 0x190f33, pit: 0x140b2a };
 const [columns, rows, wide, high] = [5, 4, 0.816, 0.55];
@@ -101,6 +101,26 @@ function arch(radius: number, foot: number, depth: number, bevel: number) {
   shape.closePath();
   return solid(shape, depth, bevel, 3, 16);
 }
+
+/** The other signs that more than one drawer has, as blocks that stand on their foot. */
+const shapes: Record<string, (shape: Shape) => void> = {
+  disc: (shape) => shape.absarc(0, 0.23, 0.23, 0, Math.PI * 2),
+  ring: (shape) => {
+    shape.absarc(0, 0.23, 0.23, 0, Math.PI * 2);
+    const hole = new Path();
+    hole.absarc(0, 0.23, 0.105, 0, Math.PI * 2);
+    shape.holes.push(hole);
+  },
+  plus: (shape) => {
+    const [a, b, r] = [0.08, 0.23, 0.02];
+    trace(shape, [[-a, 0, r], [a, 0, r], [a, b - a, r], [b, b - a, r], [b, b + a, r], [a, b + a, r], [a, 2 * b, r], [-a, 2 * b, r], [-a, b + a, r], [-b, b + a, r], [-b, b - a, r], [-a, b - a, r]]);
+  },
+  wave: (shape) => {
+    const edge = (side: number) => Array.from({ length: 41 }, (_, i) => new Vector2(i * 0.014 - 0.28, 0.2 + side * 0.085 + 0.09 * Math.sin(i * 0.314)));
+    shape.setFromPoints([...edge(-1), ...edge(1).reverse()]);
+  },
+  square: (shape) => trace(shape, [[-0.2, 0, 0.03], [0.2, 0, 0.03], [0.2, 0.4, 0.03], [-0.2, 0.4, 0.03]]),
+};
 
 const lathe = (points: [number, number][], sides = 32, from = 0, sweep = Math.PI * 2) =>
   new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), sides, from, sweep);
@@ -206,26 +226,43 @@ const atlas = () =>
 
 const noise = (n: number) => Math.abs(Math.sin(n * 78.233) * 43758.5453) % 1;
 
-/** The strip on the console, in the same fat pixels as the computer's face: the shape it looks for, the run history, a map of the drawers. */
-function display(matches: number[]) {
+/** The strip on the console, in the same fat pixels as the computer's face: the sign it looks for, the run history, a map of the drawers. */
+function display() {
   const cell = 9;
   const map = texture(64 * cell, 16 * cell, () => {});
   const ctx = (map.image as HTMLCanvasElement).getContext("2d")!;
-  let shown = -1;
+  const signs = plan.flat();
+  /** Each sign as runs of pixels: x, y, width. The half disc is drawn by hand, because it is the one on show. */
+  const runs = names.map((name) => {
+    if (name === "half") return [5, 9, 11, 13, 13, 13].map((w, i) => [9.5 - w / 2, 5 + i, w]);
+    const found: number[][] = [];
+    ctx.beginPath();
+    glyphs[name](ctx);
+    for (let y = -5; y <= 5; y++)
+      for (let x = -6, w = 0; x <= 7; x++) {
+        if (x < 7 && ctx.isPointInPath(x * 9.9, y * 9.9)) w++;
+        else if (w) {
+          found.push([x + 9 - w, y + 7.5, w]);
+          w = 0;
+        }
+      }
+    return found;
+  });
+  let shown = "";
   const px = (x: number, y: number, w: number, h: number, color: string) => {
     ctx.fillStyle = ctx.shadowColor = color;
     ctx.fillRect(x * cell, y * cell, w * cell, h * cell);
   };
   return {
     map,
-    /** `step` counts the drawers searched so far. */
-    draw(step: number) {
-      if (step === shown) return;
-      shown = step;
+    /** `step` counts the drawers searched so far for a `sign`. */
+    draw(step: number, sign: string) {
+      if (sign + step === shown) return;
+      shown = sign + step;
       ctx.shadowBlur = 0;
       px(0, 0, 64, 16, "#06040d");
       ctx.shadowBlur = 12;
-      [5, 9, 11, 13, 13, 13].forEach((w, i) => px(9.5 - w / 2, 5 + i, w, 1, "#fff1d2"));
+      for (const [x, y, w] of runs[names.indexOf(sign)]) px(x, y, w, 1, "#fff1d2");
       for (let line = 0; line < 3; line++) {
         const current = line === 2;
         const run = Math.floor(step / columns) + line;
@@ -237,8 +274,10 @@ function display(matches: number[]) {
           x += w + 1;
         }
       }
-      for (let i = 0; i < columns * rows; i++) {
-        const lit = i === step - 1 || (i < step && matches.includes(i));
+      // The story ends with the light still on the last drawer. A search leaves only what it found.
+      const light = step < signs.length || sign === "half" ? step - 1 : -1;
+      for (let i = 0; i < signs.length; i++) {
+        const lit = i === light || (i < step && signs[i] === sign);
         px(47 + (i % columns) * 3, 2.5 + Math.floor(i / columns) * 3, 2, 2, lit ? "#fff1d2" : i < step ? "#8f73ea" : "#33266a");
       }
       ctx.shadowBlur = 0;
@@ -501,10 +540,16 @@ function engine(parent: Object3D) {
   return { tier, outlet, ribs, blocks, inside, light, scan };
 }
 
-const watched = ["p", "live", "open", "x", "y", "hover", "rush"] as const;
+const watched = ["p", "done", "live", "open", "x", "y", "hover", "rush"] as const;
 /** When each of the four opening drawers starts to slide, and how far it goes. */
 const story = [[0.36, 0.95], [0.42, 1.0], [0.48, 1.1], [0.55, 1.35]];
 const flips = [0.03, 0.34, 0.84];
+/** Where the light of a search starts, above the first drawer, and where it rests, under the last one. */
+const [above, under] = [-0.7, rows + 0.3];
+/** What the console asks for when nobody picks a drawer: every sign that is on more than one. */
+const pairs = [...Object.keys(shapes), "half"];
+/** The drawers are numbered in this order: signs without a twin, signs with one, the half discs, the empty one. */
+const rank = (sign: string) => (sign === "blank" ? 3 : sign === "half" ? 2 : pairs.includes(sign) ? 1 : 0);
 
 export function catalog(): Prop {
   const group = new Group();
@@ -513,12 +558,15 @@ export function catalog(): Prop {
 
   const cells = plan
     .flatMap((line, r) => line.map((glyph, c) => ({ glyph, c, r, x: (c - (columns - 1) / 2) * wide, y: ((rows - 1) / 2 - r) * high, turn: r + 0.14 * c })))
-    .sort((a, b) => ["half", "blank"].indexOf(a.glyph) - ["half", "blank"].indexOf(b.glyph));
+    .sort((a, b) => rank(a.glyph) - rank(b.glyph));
+  const paired = cells.findIndex(({ glyph }) => rank(glyph));
   const vacant = cells.length - 1;
   const first = vacant - 3;
-  const monitor = display(cells.slice(first, vacant).map(({ c, r }) => r * columns + c));
-  /** The drawer that has a rack of blocks rising right under it, if any: it stays shut then. */
-  const below = cells.map(({ c, r }) => cells.findIndex((cell, i) => i >= first && i < vacant && cell.c === c && cell.r === r + 1));
+  const monitor = display();
+  /** The drawer that has a rack of blocks rising right under it, if any: it stays shut while the rack is out. */
+  const below = cells.map(({ c, r }) => cells.findIndex((cell, i) => i >= paired && i < vacant && cell.c === c && cell.r === r + 1));
+  /** How far a tap pulls a drawer out. The one over the orange block stops short of it. */
+  const reach = cells.map(({ c, r }) => (c === cells[vacant].c && r === cells[vacant].r - 1 ? 0.38 : 0.95));
 
   const top = deck(rig, monitor.map);
   const middle = cabinet(rig);
@@ -557,16 +605,25 @@ export function catalog(): Prop {
   ), cells.length);
   const painted = sunk(new MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, specularColor: violet.lilac }));
   const trays = many(middle, parts.tray, painted, cells.length);
-  const files = many(middle, parts.files, painted, first);
+  const files = many(middle, parts.files, painted, paired);
   const shadows = many(middle, parts.shade, ghost, cells.length, true);
   for (const mesh of [holders, cards, trays, files, shadows]) mesh.instanceMatrix = fronts.instanceMatrix;
   for (const mesh of [fronts, cards]) mesh.geometry.setAttribute("mood", mood);
 
-  const arches = many(middle, arch(0.29, 0.02, 0.105, 0.035), sunk(new MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.16 })), 12, true);
+  /** Drawers with the same sign hold the same row of blocks. The half discs are lower, so they stand closer. */
+  const glossy = sunk(new MeshPhysicalMaterial({ roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.16 }));
   const tones = [0xf4edff, 0xd2bfff, 0xae90f8, 0x8a66ea].map((tone) => new Color(tone));
-  for (let i = 0; i < 12; i++) arches.setColorAt(i, tones[i % 4]);
+  const stacks = pairs.map((sign) => {
+    const owners = cells.flatMap(({ glyph }, i) => (glyph === sign ? [i] : []));
+    const row = shapes[sign] ? { long: 3, gap: 0.21, tall: 0.46, small: 0.8 } : { long: 4, gap: 0.14, tall: 0.3, small: 0.62 };
+    const shape = new Shape();
+    shapes[sign]?.(shape);
+    const mesh = many(middle, shapes[sign] ? solid(shape, 0.105, 0.03, 3, 16) : arch(0.29, 0.02, 0.105, 0.035), glossy, owners.length * row.long, true);
+    for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, tones[Math.round(((i % row.long) * 3) / (row.long - 1))]);
+    return { mesh, owners, ...row };
+  });
 
-  const racks = many(middle, new RoundedBoxGeometry(0.6, 0.1, 0.66, 2, 0.02).translate(0, brim - 0.115, -0.49), paint(violet.dusk), 3);
+  const racks = many(middle, new RoundedBoxGeometry(0.6, 0.1, 0.66, 2, 0.02).translate(0, brim - 0.115, -0.49), paint(violet.dusk), vacant - paired);
 
   const nest = new Group();
   middle.add(nest);
@@ -593,6 +650,46 @@ export function catalog(): Prop {
   const plane = new Plane(new Vector3(0, 0, -1), face);
   const last: Partial<Cue> = {};
 
+  /** What the taps are after: a sign, and the drawer that asked for it. The story itself is after the half disc. */
+  let [sought, tapped] = ["half", -1];
+  let sweep = under;
+  /** How far the story has been told. A tap runs it to its end, at a pace that can still be followed. */
+  let told = 0;
+  let restless = true;
+  const asked = cells.map(() => new Spring(0, 0.42, 0.62));
+  const tucked = story.map(() => new Spring(0, 0.36, 0.7));
+  const flash = new Float32Array(cells.length);
+  /** The cabinet goes dim during a search, and stays a little dim around the pair it found. */
+  const [hush, away] = [new Spring(0, 0.25), new Spring(0, 0.25)];
+  /** The right knob, the blocks on the belt, and the orange block when it is tapped. */
+  const [knob, belt, hop] = [new Spring(0, 0.5, 0.6), new Spring(0, 0.8), new Spring(0, 0.62, 0.22)];
+  const taps = [...asked, ...tucked, hush, away, knob, belt, hop];
+  const found = (i: number) => cells[i].glyph === sought && (i === tapped || sweep > cells[i].turn);
+
+  const eye = new Vector3();
+  fronts.onBeforeRender = (_renderer, _scene, camera) => eye.setFromMatrixPosition(camera.matrixWorld);
+  /** The first drawer on the way from the eye to a point on the object, or -1. */
+  function struck(at: Spot) {
+    const scale = group.matrixWorld.getMaxScaleOnAxis() * 3.48;
+    const way = new Vector3().setFromMatrixPosition(group.matrixWorld).add(spot.set(at.x * scale, at.y * scale, 0));
+    const from = eye.clone().applyMatrix4(matrix.copy(middle.matrixWorld).invert());
+    way.applyMatrix4(matrix).sub(from);
+    if (from.z < face) return -1;
+    for (let z = face + 1.6; z > face - 0.1; z -= 0.02) {
+      const t = (z - from.z) / way.z;
+      const [x, y] = [from.x + way.x * t, from.y + way.y * t];
+      const i = cells.findIndex((cell, k) => {
+        const back = fronts.instanceMatrix.array[k * 16 + 14] - z;
+        const aside = Math.abs(x - cell.x);
+        // Behind the front, what the drawer holds stands out of it.
+        const top = back < 0.2 ? high / 2 : aside > 0.31 || back > 0.88 || k < paired ? brim : 0.6;
+        return back >= 0 && aside < wide / 2 && y > cell.y - high / 2 && y < cell.y + top;
+      });
+      if (i >= 0) return i;
+    }
+    return -1;
+  }
+
   const landing = new Vector3(cells[vacant].x, cells[vacant].y + 0.37, face + story[3][1] - 0.58);
   const flight = new CatmullRomCurve3([
     new Vector3(hatch, 1.57, -0.42),
@@ -613,10 +710,29 @@ export function catalog(): Prop {
     group,
     socket: top.socket,
     outlet: base.outlet,
+    tap(at) {
+      const i = at ? struck(at) : -1;
+      if (i < 0) sought = pairs[(pairs.indexOf(sought) + 1) % pairs.length];
+      else {
+        springs[i].velocity = -2;
+        if (i === vacant) hop.velocity = 5;
+        // Tapped again, a drawer goes back in and the search is for the half disc once more.
+        sought = i === vacant || (i < first && asked[i].target) ? "half" : cells[i].glyph;
+      }
+      tapped = i;
+      sweep = above;
+      restless = true;
+      return true;
+    },
     update(cue) {
-      const { p, open, hover, rush, dt } = cue;
+      const { open, hover, rush, dt } = cue;
       // Shown for the first time already plugged in, it is simply awake: there is nothing to replay.
       if (last.live === undefined) wake.jump(cue.live > 0.5 ? 1 : 0);
+      if (last.done && !cue.done) {
+        [sought, tapped, sweep] = ["half", -1, under];
+        for (const spring of taps) spring.jump(0);
+        flash.fill(0);
+      }
       let changed = false;
       for (let i = 0; i < watched.length; i++) {
         if (last[watched[i]] === cue[watched[i]]) continue;
@@ -624,11 +740,20 @@ export function catalog(): Prop {
         changed = true;
       }
       wake.target = cue.live > 0.5 ? 1 : 0;
+      if (!changed && !restless && wake.resting) return false;
       let moving = !wake.resting;
-      for (let i = 0; i < springs.length; i++) moving ||= !springs[i].resting;
-      if (!changed && !moving) return false;
-      moving = !wake.resting;
       if (moving) wake.step(dt);
+      told = cue.done ? Math.min(cue.p, told + dt / 1.2) : cue.p;
+      const p = told;
+      if (sweep < under) {
+        sweep = Math.min(under, sweep + dt * 7.5);
+        // Nobody has made one like it yet, so the belt makes it.
+        if (sweep === under && cells.filter(({ glyph }) => glyph === sought).length === 1) belt.target++;
+      }
+      hush.target = sweep < under ? 1 : 0;
+      away.target = sought === "half" ? 0 : 1;
+      knob.target = names.indexOf(sought) * 0.33;
+      for (const spring of taps) if (!spring.resting) spring.step(dt);
       const on = clamp(wake.value);
       // The plug may arrive late in the story: the drawers open first, and only then the block sets off.
       const ready = beat(on, 0, 0.6);
@@ -642,76 +767,94 @@ export function catalog(): Prop {
       const aimX = spot.x;
       const aimY = spot.y - middle.position.y;
 
-      const scan = mix(-0.7, rows + 0.3, beat(p, 0.05, 0.35));
+      const scan = mix(above, under, beat(p, 0.05, 0.35));
       const beam = beat(p, 0.04, 0.07) * (1 - beat(p, 0.33, 0.37)) * on;
-      const dim = -(0.42 * beat(p, 0.02, 0.08) - 0.32 * beat(p, 0.34, 0.5)) * on;
+      const dim = mix(0.32 * beat(p, 0.34, 0.5) - 0.42 * beat(p, 0.02, 0.08), -0.42, Math.max(hush.value, 0.6 * away.value)) * on;
       const flown = Math.min(beat(p, 0.6, 0.84), beat(on, 0.6, 0.985));
       const settled = beat(p, 0.84, 0.93) * done;
       const placed = beat(p, 0.85, 0.9) * done;
       const jolt = 0.06 * Math.sin(settled * Math.PI * 2) * (1 - settled);
+
+      const raised = (match: number) => ready * easeInOut(beat(p, story[match][0], story[match][0] + 0.13)) * Math.abs(1 - tucked[match].value);
 
       let searched = 0;
       for (let i = 0; i < cells.length; i++) {
         const { c, r, x, y, turn } = cells[i];
         const match = i - first;
         const spring = springs[i];
-        const under = below[i] < 0 ? 0 : ready * easeInOut(beat(p, story[below[i] - first][0], story[below[i] - first][0] + 0.13));
-        spring.target = (aimed ? 0.22 * hover * Math.exp(-((x - aimX) ** 2 + (y - aimY) ** 2) / 0.8) * (1 - under) : 0) * (match < 0 ? 1 : 0.5) - (match < 0 ? 0 : rush * 0.012);
+        const free = below[i] < 0 ? 1 : 1 - clamp(below[i] < first ? ready * asked[below[i]].value : raised(below[i] - first));
+        if (match < 0) asked[i].target = found(i) ? 1 : 0;
+        else if (i < vacant) tucked[match].target = found(i) ? 0 : 1;
+        spring.target = (aimed ? 0.22 * hover * Math.exp(-((x - aimX) ** 2 + (y - aimY) ** 2) / 0.8) * free : 0) * (match < 0 ? 1 : 0.5) - (match < 0 ? 0 : rush * 0.012);
         if (!spring.resting) {
           spring.step(dt);
           moving = true;
         }
-        if (scan > turn) searched++;
-        const glow = beam * Math.exp(-(((scan - turn) / 0.42) ** 2));
-        const kept = match >= 0 && i < vacant ? on * beat(scan, turn, turn + 0.3) : 0;
+        if (Math.min(scan, sweep) > turn) searched++;
+        flash[i] = Math.max(sweep < under ? Math.exp(-(((sweep - turn) / 0.42) ** 2)) : 0, flash[i] - dt * 5);
+        if (flash[i]) moving = true;
+        const glow = Math.max(beam * Math.exp(-(((scan - turn) / 0.42) ** 2)), flash[i] * on);
+        const kept = match < 0 ? on * asked[i].value : i < vacant ? on * beat(scan, turn, turn + 0.3) * (1 - tucked[match].value) : 0;
         const shiver = r === 1 ? 0.12 * Math.sin(Math.PI * beat(on, 0.45 + c * 0.06, 0.75 + c * 0.06)) : 0;
-        const pulled = match < 0 ? 0 : story[match][1] * ready * easeInOut(beat(p, story[match][0], story[match][0] + 0.13));
-        const drawn = Math.max(pulled, open * (0.08 + 0.06 * (c + r)) * (1 - under));
+        // A drawer shut too fast bounces off its stop.
+        const pulled = match < 0 ? reach[i] * ready * free * Math.abs(asked[i].value) : story[match][1] * raised(match);
+        const drawn = Math.max(pulled, open * (0.08 + 0.06 * (c + r)) * free);
         const z = face + drawn + spring.value + shiver + glow * 0.1 + (i === vacant ? jolt : 0);
         mood.setXY(i, mix(dim, 1, Math.max(glow, kept, 1.8 * spring.value * on)), i === vacant ? placed : 0);
         fronts.setMatrixAt(i, matrix.makeTranslation(x, y, z));
         if (i === vacant) nest.position.set(x, y, z);
-        else if (match >= 0) {
-          racks.setMatrixAt(match, matrix);
-          for (let k = 0; k < 4; k++) {
-            const back = 0.27 + k * 0.14;
-            const wider = 0.62 + k * 0.14;
-            const lift = 0.3 * wider * (easeOut(beat(z - face, back + 0.05, back + 0.35)) - 1);
-            pose(arches, match * 4 + k, x, y + brim - 0.045 + lift, z - back, -0.16, 0, wider);
-          }
-        }
+        else if (i >= paired) racks.setMatrixAt(i - paired, matrix);
       }
-      mood.needsUpdate = fronts.instanceMatrix.needsUpdate = arches.instanceMatrix.needsUpdate = racks.instanceMatrix.needsUpdate = true;
+      mood.needsUpdate = fronts.instanceMatrix.needsUpdate = racks.instanceMatrix.needsUpdate = true;
+      for (const { mesh, owners, long, gap, tall, small } of stacks) {
+        // Nothing to draw while their drawers are shut.
+        mesh.count = 0;
+        owners.forEach((i, n) => {
+          const { x, y } = cells[i];
+          const z = fronts.instanceMatrix.array[i * 16 + 14];
+          // The other signs only show their blocks to whoever asked for them.
+          const out = i < first ? Math.min(z - face, Math.abs(asked[i].value)) : z - face;
+          if (out > 0.05) mesh.count = owners.length * long;
+          for (let k = 0; k < long; k++) {
+            const back = 0.27 + k * gap;
+            const wider = mix(small, 1.04, k / (long - 1));
+            const lift = tall * wider * (easeOut(beat(out, back + 0.05, back + 0.35)) - 1);
+            pose(mesh, n * long + k, x, y + brim - 0.045 + lift, z - back, -0.16, 0, wider);
+          }
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+      }
 
       chip.visible = flown > 0;
       flight.getPointAt(flown < 0.5 ? 0.5 - (1 - flown * 2) ** 1.6 / 2 : 0.5 + (flown * 2 - 1) ** 1.6 / 2, chip.position);
       const roll = easeInOut(beat(flown, 0.25, 0.95));
       // Straight up out of the shaft, from as high as the console has risen when it is taken apart, and down with the drawer.
-      chip.position.y += 0.8 * open * (1 - easeInOut(beat(flown, 0.45, 0.95))) + 0.09 * Math.abs(Math.sin(settled * Math.PI * 2)) * (1 - settled) ** 1.5;
+      chip.position.y += 0.8 * open * (1 - easeInOut(beat(flown, 0.45, 0.95))) + 0.09 * Math.abs(Math.sin(settled * Math.PI * 2)) * (1 - settled) ** 1.5 + Math.abs(hop.value) * settled;
       chip.position.z = Math.max(-0.42, chip.position.z) + (nest.position.z - face - story[3][1]) * roll;
       chip.rotation.set(mix(-Math.PI / 2, -0.2, roll), -0.3 * roll, 0.3 * Math.sin(roll * Math.PI));
 
-      monitor.draw(searched);
+      monitor.draw(searched, sought);
       top.glass.emissiveIntensity = 1.15 * beat(on, 0.35, 0.8);
-      top.tube.emissiveIntensity = 0.45 * beat(on, 0.2, 0.9) + 0.9 * beam;
+      top.tube.emissiveIntensity = 0.45 * beat(on, 0.2, 0.9) + 0.9 * Math.max(beam, hush.value * on);
       base.light.color.setScalar(mix(0.12, 1, beat(on, 0.2, 0.9)));
       base.inside.value = beat(on, 0.2, 0.9);
       for (let i = 0; i < 8; i++) {
-        top.lit.value[i] = beat(on, i * 0.07, i * 0.07 + 0.2) * (p * 8 > i ? 1 : 0.55);
+        top.lit.value[i] = beat(on, i * 0.07, i * 0.07 + 0.2) * (Math.min(p, beat(sweep, above, under)) * 8 > i ? 1 : 0.55);
       }
       for (let i = 0; i < 3; i++) pose(top.levers, i, switches[i], 0.02, 0.055, mix(0.26, -0.46, easeInOut(beat(p, flips[i], flips[i] + 0.02))), 0);
       pose(top.knobs, 0, dials[0], 0.02, 0, 0, 2.2 - beat(p, 0.05, 0.35) * 4.4);
-      pose(top.knobs, 1, dials[1], 0.02, 0, 0, 0.8 - p * 2.4);
+      pose(top.knobs, 1, dials[1], 0.02, 0, 0, 0.8 - p * 2.4 + knob.value);
       top.levers.instanceMatrix.needsUpdate = top.knobs.instanceMatrix.needsUpdate = true;
 
-      const travel = p * 7 * stride + rush * 0.02;
+      const travel = (p * 7 + belt.value) * stride + rush * 0.02;
       base.ribs.position.x = travel % 0.11;
       // The gates light up while a block is inside.
       const warm = beat(on, 0.4, 0.9) * (0.8 + 0.8 * Math.sin((travel / stride) * Math.PI) ** 8);
       base.scan.color.setRGB(0.06 + 1.1 * warm, 0.04 + 0.86 * warm, 0.12 + 0.46 * warm);
       for (let i = 0; i < 8; i++) base.blocks.setMatrixAt(i, matrix.makeTranslation(((i * stride + travel + 8 * stride) % (8 * stride)) - 4 * stride, -0.052, 0.8));
       base.blocks.instanceMatrix.needsUpdate = true;
-      return moving;
+      restless = moving || told < cue.p || sweep < under || taps.some((spring) => !spring.resting);
+      return restless;
     },
   };
 }

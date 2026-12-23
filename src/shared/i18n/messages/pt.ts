@@ -9,7 +9,10 @@ const pt: Messages = {
     back: "Voltar ao início",
     work: "Projetos e trajetória",
     location: "São Paulo, Brasil",
-    spin: "Arraste para girar",
+    now: "São Paulo, {{time}}",
+    write: "Pode escrever",
+    draft: "Escreva no computador. O texto vai junto no e-mail.",
+    play: "Pode mexer",
     serves: "Quem usa",
     parts: "Como funciona",
     served: "Pra quem",
@@ -17,6 +20,8 @@ const pt: Messages = {
     linkedin: "LinkedIn",
     store: "Ver na App Store",
     newTab: " (abre em nova aba)",
+    language: "Idioma",
+    close: "Fechar",
     objects: {
       top: "Computador bege antigo, com um rosto sorridente na tela, teclado e mouse",
       nubank: "Gaveteiro roxo de catálogo, com um console em cima e uma esteira na base",
@@ -25,10 +30,11 @@ const pt: Messages = {
       antes: "Impressora matricial imprimindo um relatório, com um disquete encaixado",
     },
     copy: "Copiar e-mail",
+    copyDraft: "Copiar texto",
     copied: "Copiado",
   },
   manifest: {
-    description: "Sou Lucas Capalbo, Lead Software Engineer em São Paulo. Criei o AI Enablement, a plataforma que governa e facilita o uso de IA no Nubank, e os apps Ajudme e Couvert.",
+    description: "Sou entusiasta de tecnologia, amante de código e vivo explorando IA. Trabalho como Lead Software Engineer no Nubank, onde criei o AI Enablement, e fiz os apps Ajudme e Couvert.",
   },
 };
 
